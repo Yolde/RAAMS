@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RAAMS.API.Authorization;
 using RAAMS.Application.Actions;
@@ -56,4 +56,9 @@ public class ActionsController(IActionService actions) : ControllerBase
     [HttpPost("{id:guid}/reopen")]
     public async Task<ActionResult<ActionDto>> Reopen(Guid id, [FromBody] RejectActionDto dto, CancellationToken ct) =>
         Ok(await actions.ReopenAsync(id, dto, ct));
+    [HttpPost("{id:guid}/close")]
+    public async Task<ActionResult<ActionDto>> Close(Guid id, [FromBody] CloseActionDto dto, CancellationToken ct) =>
+        Ok(await actions.CloseAsync(id, dto, ct));
 }
+
+

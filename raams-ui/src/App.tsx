@@ -1,4 +1,4 @@
-import { AdminPermissionsPage } from './pages/AdminPermissionsPage'
+﻿import { AdminPermissionsPage } from './pages/AdminPermissionsPage'
 import { EvidencePage } from './pages/EvidencePage'
 import { FluentProvider, webLightTheme } from '@fluentui/react-components'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -12,6 +12,7 @@ import { AssessmentsPage } from './pages/AssessmentsPage'
 import { AssessmentDetailPage } from './pages/AssessmentDetailPage' // <-- NEW IMPORT
 import { ActionsPage } from './pages/ActionsPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { ReviewsPage } from './pages/ReviewsPage'
 
 const queryClient = new QueryClient()
 const customTheme = {
@@ -52,7 +53,7 @@ function App() {
                 <Route path="/assessments/:id" element={<ProtectedRoute><AssessmentDetailPage /></ProtectedRoute>} /> {/* <-- NEW ROUTE */}
                 
                 <Route path="/actions" element={<ProtectedRoute><ActionsPage /></ProtectedRoute>} />
-                <Route path="/reviews" element={<ProtectedRoute><div>Reviews coming soon</div></ProtectedRoute>} />
+                <Route path="/reviews" element={<ProtectedRoute><ReviewsPage /></ProtectedRoute>} />
                 <Route path="/evidence" element={<ProtectedRoute><EvidencePage /></ProtectedRoute>} />
                 <Route path="*" element={<Home />} />
               </Routes>

@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using RAAMS.Application.Actions;
@@ -216,6 +216,12 @@ public class ActionService(
         return await TransitionAsync(id, ActionStatus.Reopened, "Reopened", "reopened", dto.Comments, null, ct);
     }
 
+    public async Task<ActionDto> CloseAsync(Guid id, CloseActionDto dto, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+        await new CloseActionValidator().ValidateAndThrowAsync(dto, ct);
+        return await TransitionAsync(id, ActionStatus.Closed, "Closed", "closed", dto.Comments, null, ct);
+    }
     private async Task<ActionDto> TransitionAsync(Guid id, ActionStatus target, string workflowTarget,
         string operation, string? reason, string? actionTaken, CancellationToken ct)
     {
@@ -230,6 +236,7 @@ public class ActionService(
             ActionStatus.Submitted => gra || (HasRole(roles, "ActionParty") && action.ActionPartyId == userId),
             ActionStatus.Approved or ActionStatus.Open => gra || (HasRole(roles, "Auditee") && action.AuditeeId == userId),
             ActionStatus.Reopened => gra || HasRole(roles, "Reviewer"),
+            ActionStatus.Closed => gra || (HasRole(roles, "Auditee") && action.AuditeeId == userId),
             _ => false
         };
         if (!permitted)
@@ -241,6 +248,7 @@ public class ActionService(
             ActionStatus.Submitted => from is ActionStatus.Open or ActionStatus.Reopened,
             ActionStatus.Approved or ActionStatus.Open => from == ActionStatus.Submitted,
             ActionStatus.Reopened => from == ActionStatus.Closed,
+            ActionStatus.Closed => from == ActionStatus.Approved,
             _ => false
         };
         if (!validSource)
@@ -258,6 +266,8 @@ public class ActionService(
         }
         if (target == ActionStatus.Approved)
             action.ApprovedDate = now;
+        if (target == ActionStatus.Closed)
+            action.ClosedDate = now;
 
         db.ActionStatusHistories.Add(new ActionStatusHistory
         {
@@ -272,3 +282,7 @@ public class ActionService(
         return await GetSavedAsync(id, ct);
     }
 }
+
+
+
+

@@ -1,4 +1,4 @@
-using RAAMS.Application.Common;
+﻿using RAAMS.Application.Common;
 
 namespace RAAMS.Application.Actions;
 
@@ -12,4 +12,6 @@ public interface IActionService
     Task<ActionDto> ApproveAsync(Guid id, ApproveActionDto dto, CancellationToken ct = default);
     Task<ActionDto> RejectAsync(Guid id, RejectActionDto dto, CancellationToken ct = default);
     Task<ActionDto> ReopenAsync(Guid id, RejectActionDto dto, CancellationToken ct = default);
+    Task<ActionDto> CloseAsync(Guid id, CloseActionDto dto, CancellationToken ct = default);
 }
+

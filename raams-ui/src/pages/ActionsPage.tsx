@@ -8,11 +8,11 @@ import type { TableColumnDefinition } from '@fluentui/react-components'
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { getErrorMessage } from '../api/errors'
-import { useActions, useApproveAction, useRejectAction, useReopenAction, useSubmitAction } from '../api/queries'
+import { useActions, useApproveAction, useCloseAction, useRejectAction, useReopenAction, useSubmitAction } from '../api/queries'
 import type { Action } from '../api/types'
 import { usePermissions } from '../context/RoleContext'
 
-type Operation = 'submit' | 'approve' | 'reject' | 'reopen'
+type Operation = 'submit' | 'approve' | 'reject' | 'reopen' | 'close'
 interface Selection {
   operation: Operation
   action: Action
@@ -23,6 +23,7 @@ const operationLabels: Record<Operation, string> = {
   approve: 'Approve',
   reject: 'Reject',
   reopen: 'Reopen',
+  close: 'Close',
 }
 
 const useStyles = makeStyles({
@@ -61,11 +62,13 @@ export function ActionsPage() {
   const approveMutation = useApproveAction()
   const rejectMutation = useRejectAction()
   const reopenMutation = useReopenAction()
+  const closeMutation = useCloseAction()
   const pending = submitMutation.isPending || approveMutation.isPending ||
-    rejectMutation.isPending || reopenMutation.isPending
+    rejectMutation.isPending || reopenMutation.isPending || closeMutation.isPending
   const canSubmit = hasPermission('Action.Submit') || hasRole('GRA')
   const canApprove = hasPermission('Action.Approve') || hasRole('GRA')
   const canReopen = hasPermission('Action.Reopen') || hasRole('GRA')
+  const canClose = hasPermission('Action.Close') || hasRole('GRA') || hasRole('Auditee')
 
   const items = useMemo(() => {
     const term = search.trim().toLocaleLowerCase()
@@ -105,6 +108,7 @@ export function ActionsPage() {
         if (operation === 'approve') await approveMutation.mutateAsync(dto)
         if (operation === 'reject') await rejectMutation.mutateAsync(dto)
         if (operation === 'reopen') await reopenMutation.mutateAsync(dto)
+        if (operation === 'close') await closeMutation.mutateAsync(dto)
       }
       setSuccess(`${operationLabels[operation]} completed for ${action.referenceNumber}.`)
       setSelection(null)
@@ -140,6 +144,8 @@ export function ActionsPage() {
               <Button size="small" onClick={() => open('reject', item)}>Reject</Button>
             </>
           )}
+          {item.status === 'Approved' && canClose &&
+            <Button size="small" onClick={() => open('close', item)}>Close</Button>}
           {item.status === 'Closed' && canReopen &&
             <Button size="small" onClick={() => open('reopen', item)}>Reopen</Button>}
         </div>

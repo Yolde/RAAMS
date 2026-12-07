@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { client } from './client'
 import type {
   Action, ActionFilter, Assessment, AssessmentFilter, CommentAction,
-  CreateAssessment, Me, PaginatedResult, SubmitAction,
+  CreateAssessment, CreateReview, Me, PaginatedResult, Review, ReviewFilter, SubmitAction,
 } from './types'
 
 export function useMe() {
@@ -71,7 +71,7 @@ export function useAction(id: string) {
 }
 
 function useActionTransition<T extends { id: string }>(
-  operation: 'submit' | 'approve' | 'reject' | 'reopen',
+  operation: 'submit' | 'approve' | 'reject' | 'reopen' | 'close',
   body: (value: T) => object,
 ) {
   const queryClient = useQueryClient()
@@ -103,3 +103,73 @@ export function useRejectAction() {
 export function useReopenAction() {
   return useActionTransition<CommentAction>('reopen', ({ comments }) => ({ comments }))
 }
+
+export function useCloseAction() {
+  return useActionTransition<CommentAction>('close', ({ comments }) => ({ comments }))
+}
+
+export function useReviews(filters?: ReviewFilter) {
+  const { token } = useAuth()
+  return useQuery({
+    queryKey: ['reviews', token, filters],
+    queryFn: async ({ signal }) =>
+      (await client.get<PaginatedResult<Review>>('/api/reviews', { params: filters, signal })).data,
+    enabled: !!token,
+    staleTime: 30_000,
+  })
+}
+
+export function useCreateReview() {
+  const queryClient = useQueryClient()
+  const { token } = useAuth()
+  return useMutation({
+    mutationFn: async (dto: CreateReview) =>
+      (await client.post<Review>('/api/reviews', dto)).data,
+    onSuccess: async (_, dto) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['reviews', token] }),
+        queryClient.invalidateQueries({ queryKey: ['reviews-all', token] }),
+        queryClient.invalidateQueries({ queryKey: ['actions', token] }),
+        queryClient.invalidateQueries({ queryKey: ['action', token, dto.actionId] }),
+      ])
+    },
+  })
+}
+
+
+export function useAllReviews() {
+  const { token } = useAuth()
+
+  return useQuery({
+    queryKey: ['reviews-all', token],
+    queryFn: async ({ signal }) => {
+      const pageSize = 200
+
+      const firstPage = (
+        await client.get<PaginatedResult<Review>>('/api/reviews', {
+          params: { page: 1, pageSize },
+          signal,
+        })
+      ).data
+
+      if (firstPage.totalPages <= 1) {
+        return firstPage.items
+      }
+
+      const remainingPages = await Promise.all(
+        Array.from({ length: firstPage.totalPages - 1 }, async (_, index) => {
+          const response = await client.get<PaginatedResult<Review>>('/api/reviews', {
+            params: { page: index + 2, pageSize },
+            signal,
+          })
+          return response.data.items
+        }),
+      )
+
+      return [...firstPage.items, ...remainingPages.flat()]
+    },
+    enabled: !!token,
+    staleTime: 30_000,
+  })
+}
+

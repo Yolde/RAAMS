@@ -103,3 +103,26 @@ export interface CommentAction {
   id: string
   comments?: string | null
 }
+
+export interface ReviewFilter extends PagedFilter {
+  actionId?: string
+}
+
+export interface Review {
+  id: string
+  actionId: string
+  actionReference: string
+  reviewerId: string
+  reviewerName: string
+  outcome: 'Effective' | 'Ineffective'
+  reasonCode: string | null
+  comments: string
+  reviewedAt: string
+}
+
+export interface CreateReview {
+  actionId: string
+  outcome: 'Effective' | 'Ineffective'
+  reasonCode?: string | null
+  comments?: string | null
+}
