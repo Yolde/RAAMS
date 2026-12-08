@@ -37,17 +37,17 @@ public class WorkflowAuthorizationServiceTests
         var service = new WorkflowAuthorizationService(db, NullLogger<WorkflowAuthorizationService>.Instance);
 
         Assert.Equal(new WorkflowTransitionResult(false, "No workflow permission defined for this transition"),
-            await service.CanTransitionAsync("Action", "Open", "Unknown", ["Viewer"]));
+            await service.CanTransitionAsync("Action", "Open", "Unknown", WorkflowOperation.Edit, ["Viewer"]));
         Assert.Equal(new WorkflowTransitionResult(false, "The transition requires the Edit permission"),
-            await service.CanTransitionAsync("Action", "Open", "Submitted", ["Viewer"]));
-        Assert.True((await service.CanTransitionAsync("Action", "Open", "Submitted", ["Viewer", "Editor"])).Allowed);
-        Assert.False((await service.CanTransitionAsync("Action", "Open", "Submitted", ["Approver"])).Allowed);
-        Assert.False((await service.CanTransitionAsync("Action", "Open", "Approved", ["Editor"])).Allowed);
-        Assert.True((await service.CanTransitionAsync("Action", "Open", "Approved", ["Approver"])).Allowed);
-        Assert.False((await service.CanTransitionAsync("Action", "Open", "Reopened", ["Editor"])).Allowed);
-        Assert.True((await service.CanTransitionAsync("Action", "Open", "Reopened", ["Reopener"])).Allowed);
-        Assert.False((await service.CanTransitionAsync("Action", "Open", "Deleted", ["Deleter"])).Allowed);
-        Assert.False((await service.CanTransitionAsync("Assessment", "Open", "Submitted", ["Editor"])).Allowed);
+            await service.CanTransitionAsync("Action", "Open", "Submitted", WorkflowOperation.Edit, ["Viewer"]));
+        Assert.True((await service.CanTransitionAsync("Action", "Open", "Submitted", WorkflowOperation.Edit, ["Viewer", "Editor"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Submitted", WorkflowOperation.Edit, ["Approver"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Approved", WorkflowOperation.Approve, ["Editor"])).Allowed);
+        Assert.True((await service.CanTransitionAsync("Action", "Open", "Approved", WorkflowOperation.Approve, ["Approver"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Reopened", WorkflowOperation.Reopen, ["Editor"])).Allowed);
+        Assert.True((await service.CanTransitionAsync("Action", "Open", "Reopened", WorkflowOperation.Reopen, ["Reopener"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Deleted", WorkflowOperation.Edit, ["Deleter"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Assessment", "Open", "Submitted", WorkflowOperation.Edit, ["Editor"])).Allowed);
         var targets = (await service.GetAllowedNextStatusesAsync("Action", "Open", ["Viewer", "Editor", "Approver"])).Order().ToArray();
         Assert.Equal(new[] { "Approved", "Submitted" }, targets);
         Assert.Empty(await service.GetAllowedNextStatusesAsync("Action", "Open", ["Viewer"]));
@@ -63,13 +63,13 @@ public class WorkflowAuthorizationServiceTests
         await using var db = new RaamsDbContext(options, Mock.Of<ICurrentUserService>(), Mock.Of<IAuditContext>(), NullLogger<AuditSaveChangesInterceptor>.Instance);
         var service = new WorkflowAuthorizationService(db, NullLogger<WorkflowAuthorizationService>.Instance);
 
-        Assert.False((await service.CanTransitionAsync("Action", "Open", "Unconfigured", ["gra"])).Allowed);
-        Assert.False((await service.CanTransitionAsync("Action", "Open", "Unconfigured", ["superadmin"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Unconfigured", WorkflowOperation.Edit, ["gra"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Unconfigured", WorkflowOperation.Edit, ["superadmin"])).Allowed);
         Assert.Empty(await service.GetAllowedNextStatusesAsync("Action", "Open", ["GRA"]));
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            service.CanTransitionAsync("Action", "Open", "Submitted", ["GRA"], cancelled.Token));
+            service.CanTransitionAsync("Action", "Open", "Submitted", WorkflowOperation.Edit, ["GRA"], cancelled.Token));
     }
 
     private static WorkflowPermission Permission(
