@@ -22,12 +22,6 @@ public class RequireModuleHandler(IServiceScopeFactory scopeFactory) : Authoriza
             .Distinct()
             .ToArray();
 
-        if (roles.Contains("gra") || roles.Contains("superadmin"))
-        {
-            context.Succeed(requirement);
-            return;
-        }
-
         if (roles.Length == 0)
             return;
 
