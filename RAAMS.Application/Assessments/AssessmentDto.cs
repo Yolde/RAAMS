@@ -6,35 +6,35 @@ namespace RAAMS.Application.Assessments;
 public class AssessmentDto
 {
     public Guid Id { get; set; }
-        [MaskableProperty("ReferenceNumber")]
+    [MaskableProperty("ReferenceNumber")]
     public string ReferenceNumber { get; set; } = null!;
-        [MaskableProperty("Name")]
+    [MaskableProperty("Name")]
     public string Name { get; set; } = null!;
-        [MaskableProperty("Scope")]
+    [MaskableProperty("Scope")]
     public string Scope { get; set; } = null!;
-        [MaskableProperty("Function")]
+    [MaskableProperty("Function")]
     public string Function { get; set; } = null!;
-        [MaskableProperty("Quarter")]
+    [MaskableProperty("Quarter")]
     public string Quarter { get; set; } = null!;
-        [MaskableProperty("Year")]
+    [MaskableProperty("Year")]
     public int Year { get; set; }
-        [MaskableProperty("LineOfDefence")]
+    [MaskableProperty("LineOfDefence")]
     public string LineOfDefence { get; set; } = null!;
-        [MaskableProperty("Opinion")]
+    [MaskableProperty("Opinion")]
     public string Opinion { get; set; } = null!;
-        [MaskableProperty("LeadAuditorId")]
+    [MaskableProperty("LeadAuditorId")]
     public Guid LeadAuditorId { get; set; }
-        [MaskableProperty("LeadAuditorId")]
+    [MaskableProperty("LeadAuditorId")]
     public string LeadAuditorName { get; set; } = null!;
-        [MaskableProperty("CoordinatorId")]
+    [MaskableProperty("CoordinatorId")]
     public Guid CoordinatorId { get; set; }
-        [MaskableProperty("CoordinatorId")]
+    [MaskableProperty("CoordinatorId")]
     public string CoordinatorName { get; set; } = null!;
-        [MaskableProperty("Status")]
+    [MaskableProperty("Status")]
     public string Status { get; set; } = null!;
-        [MaskableProperty("CompletionDate")]
+    [MaskableProperty("CompletionDate")]
     public DateTime? CompletionDate { get; set; }
-        [MaskableProperty("CancellationReason")]
+    [MaskableProperty("CancellationReason")]
     public string? CancellationReason { get; set; }
     public DateTime CreatedDate { get; set; }
     public DateTime ModifiedDate { get; set; }
