@@ -101,7 +101,7 @@ public class ActionServiceTests
         f.As(f.Auditee, "Auditee");
         var comments = new string('x', 500);
         Assert.Equal("Open", (await f.Service.RejectAsync(f.Overdue.Id, new RejectActionDto { Comments = comments })).Status);
-        f.Workflow.Verify(w => w.CanTransitionAsync("Action", "Submitted", "Rejected",
+        f.Workflow.Verify(w => w.CanTransitionAsync("Action", "Submitted", "Rejected", WorkflowOperation.Approve,
             It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()), Times.Once);
         var rejection = await f.Db.ActionStatusHistories.SingleAsync(h => h.FromStatus == ActionStatus.Submitted && h.ToStatus == ActionStatus.Open);
         Assert.Equal(f.Auditee.Id, rejection.ActorId);
@@ -137,7 +137,7 @@ public class ActionServiceTests
         await Assert.ThrowsAsync<ForbiddenException>(() => f.Service.ApproveAsync(f.Today.Id, new ApproveActionDto()));
         f.As(f.Party, "ActionParty");
         f.Workflow.Setup(w => w.CanTransitionAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+                It.IsAny<WorkflowOperation>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new WorkflowTransitionResult(false, "Denied"));
         await Assert.ThrowsAsync<WorkflowViolationException>(() => f.Service.SubmitAsync(f.Overdue.Id, new SubmitActionDto { ActionTaken = "Done" }));
         Assert.Equal(ActionStatus.Open, f.Overdue.Status);
@@ -196,7 +196,7 @@ public class ActionServiceTests
                 .UseInMemoryDatabase(Guid.NewGuid().ToString(), o => o.EnableNullChecks(false)).Options;
             Db = new RaamsDbContext(options, Current.Object, Audit.Object, NullLogger<AuditSaveChangesInterceptor>.Instance);
             Workflow.Setup(w => w.CanTransitionAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                    It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+                    It.IsAny<WorkflowOperation>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new WorkflowTransitionResult(true));
             Service = new ActionService(Db, new RecordSecurityService(), Workflow.Object, Current.Object, Audit.Object, NullLogger<ActionService>.Instance);
             Finding = MakeFinding("OWN", Lead.Id, Other.Id);
