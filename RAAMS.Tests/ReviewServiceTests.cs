@@ -36,7 +36,7 @@ public class ReviewServiceTests
         Assert.Equal(ActionStatus.Closed, f.Action.Status);
         Assert.Empty(await f.Db.ActionStatusHistories.ToListAsync());
         f.Workflow.Verify(w => w.CanTransitionAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-            It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()), Times.Never);
+            It.IsAny<WorkflowOperation>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()), Times.Never);
         f.Audit.Verify(a => a.SetReason("Effectiveness review: Effective"), Times.Once);
     }
 
@@ -57,8 +57,8 @@ public class ReviewServiceTests
         Assert.Equal(ActionStatus.Reopened, history.ToStatus);
         Assert.Equal(comments, history.Reason);
         Assert.Equal(dto.ReviewedAt, history.ChangedAt);
-        f.Workflow.Verify(w => w.CanTransitionAsync("Action", "Closed", "Reopened",
-            It.Is<IEnumerable<string>>(r => r.SequenceEqual(new[] { "Reviewer" })), It.IsAny<CancellationToken>()), Times.Once);
+        f.Workflow.Verify(w => w.CanTransitionAsync("Action", "Closed", "Reopened", WorkflowOperation.Reopen,
+            It.Is<IEnumerable<string>>()(r => r.SequenceEqual(new[] { "Reviewer" })), It.IsAny<CancellationToken>()), Times.Once);
         f.Audit.Verify(a => a.SetReason("Effectiveness review: Ineffective — action reopened"), Times.Once);
     }
 
@@ -104,7 +104,7 @@ public class ReviewServiceTests
         await Assert.ThrowsAsync<ValidationException>(() => f.Service.CreateAsync(missingReason));
         await Assert.ThrowsAsync<ValidationException>(() => f.Service.CreateAsync(new CreateReviewDto { ActionId = f.Action.Id, Outcome = "No" }));
         f.Workflow.Setup(w => w.CanTransitionAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+                It.IsAny<WorkflowOperation>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new WorkflowTransitionResult(false, "Denied"));
         var denied = await Assert.ThrowsAsync<WorkflowViolationException>(() => f.Service.CreateAsync(f.Ineffective()));
         Assert.Equal("Denied", denied.Message);
