@@ -174,6 +174,8 @@ public class ActionService(
             await RequireFieldEditAsync("Action", "ActionDescription", roles, ct);
         if (dto.ActionRequired != action.ActionRequired)
             await RequireFieldEditAsync("Action", "ActionRequired", roles, ct);
+        if (dto.ActionTaken is not null && dto.ActionTaken != action.ActionTaken)
+            await RequireFieldEditAsync("Action", "ActionTaken", roles, ct);
         if (dto.Reportable is not null && Enum.Parse<Reportable>(dto.Reportable) != action.Reportable)
             await RequireFieldEditAsync("Action", "Reportable", roles, ct);
         if (dto.TargetDate.HasValue && action.TargetDate != dto.TargetDate.Value)
@@ -190,6 +192,8 @@ public class ActionService(
 
         action.ActionDescription = dto.ActionDescription;
         action.ActionRequired = dto.ActionRequired;
+        if (dto.ActionTaken is not null)
+            action.ActionTaken = dto.ActionTaken;
         action.ActionPartyId = actionPartyId;
         action.AuditeeId = auditeeId;
         action.TargetDate = dto.TargetDate ?? action.TargetDate;
