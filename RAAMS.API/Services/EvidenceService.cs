@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using RAAMS.Application.Auditing;
+using RAAMS.Application.Authorization;
 using RAAMS.Application.Common;
 using RAAMS.Application.Common.Exceptions;
 using RAAMS.Application.Evidence;
@@ -14,6 +15,7 @@ namespace RAAMS.API.Services;
 
 public class EvidenceService(
     RaamsDbContext db,
+    IRecordSecurityService recordSecurity,
     ICurrentUserService currentUser,
     IAuditContext auditContext,
     ILogger<EvidenceService> logger) : IEvidenceService
@@ -46,15 +48,43 @@ public class EvidenceService(
         return id;
     }
 
-    // Keep active evidence visible when its uploader or action is soft-deleted.
-    private IQueryable<EvidenceItem> Evidence() =>
-        db.Evidence.IgnoreQueryFilters().AsNoTracking().Where(item => !item.IsDeleted);
+    private async Task<Guid> ResolveReadUserIdAsync(CancellationToken ct)
+    {
+        if (currentUser.UserId is not Guid subject)
+            return Guid.Empty;
+        return await db.Users.AsNoTracking().Where(user => user.EntraObjectId == subject)
+            .Select(user => user.Id).SingleOrDefaultAsync(ct);
+    }
+
+    private IQueryable<EvidenceItem> VisibleEvidence(string[] roles, Guid userId)
+    {
+        var activeEvidence = db.Evidence.IgnoreQueryFilters().AsNoTracking()
+            .Where(item => !item.IsDeleted);
+        if (HasRole(roles, "GRA"))
+            return activeEvidence;
+
+        var actionQuery = db.Actions.IgnoreQueryFilters().AsNoTracking()
+            .Where(action => !action.IsDeleted && !action.Finding.IsDeleted &&
+                             !action.Finding.Assessment.IsDeleted);
+        var visibleActionIds = recordSecurity.ApplyActionFilter(actionQuery, roles, userId)
+            .Select(action => action.Id);
+        var assessmentQuery = db.Assessments.IgnoreQueryFilters().AsNoTracking()
+            .Where(assessment => !assessment.IsDeleted);
+        var visibleAssessmentIds = recordSecurity.ApplyAssessmentFilter(assessmentQuery, roles, userId)
+            .Select(assessment => assessment.Id);
+
+        return activeEvidence.Where(item =>
+            (item.ActionId.HasValue && visibleActionIds.Contains(item.ActionId.Value)) ||
+            (item.AssessmentId.HasValue && visibleAssessmentIds.Contains(item.AssessmentId.Value)));
+    }
 
     public async Task<PaginatedResult<EvidenceDto>> ListAsync(Guid? actionId, int page, int pageSize, CancellationToken ct = default)
     {
         if (page < 1 || pageSize is < 1 or > 200 || (long)(page - 1) * pageSize > int.MaxValue)
             throw new ValidationException("Page must be positive and PageSize must be between 1 and 200.");
-        var query = Evidence();
+        var roles = currentUser.Roles.ToArray();
+        var userId = await ResolveReadUserIdAsync(ct);
+        var query = VisibleEvidence(roles, userId);
         if (actionId is Guid id)
             query = query.Where(item => item.ActionId == id);
         var count = await query.CountAsync(ct);
@@ -63,22 +93,25 @@ public class EvidenceService(
         return new PaginatedResult<EvidenceDto>(items, count, page, pageSize);
     }
 
-    public Task<EvidenceDto?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        Evidence().Where(item => item.Id == id).Select(Projection).SingleOrDefaultAsync(ct);
+    public async Task<EvidenceDto?> GetByIdAsync(Guid id, CancellationToken ct = default)
+    {
+        var roles = currentUser.Roles.ToArray();
+        var userId = await ResolveReadUserIdAsync(ct);
+        return await VisibleEvidence(roles, userId).Where(item => item.Id == id)
+            .Select(Projection).SingleOrDefaultAsync(ct);
+    }
 
-    // ── NEW METHOD FOR FILE DOWNLOAD ──
     public async Task<EvidenceFile?> GetFileContentAsync(Guid id, CancellationToken ct = default)
     {
-        var result = await (
-            from e in db.Evidence.AsNoTracking()
-            join c in db.EvidenceContents.AsNoTracking() on e.Id equals c.EvidenceId
-            where e.Id == id && !e.IsDeleted
-            select new EvidenceFile(e.FileName, e.ContentType, c.Data)
+        var roles = currentUser.Roles.ToArray();
+        var userId = await ResolveReadUserIdAsync(ct);
+        return await (
+            from item in VisibleEvidence(roles, userId)
+            join content in db.EvidenceContents.AsNoTracking() on item.Id equals content.EvidenceId
+            where item.Id == id
+            select new EvidenceFile(item.FileName, item.ContentType, content.Data)
         ).SingleOrDefaultAsync(ct);
-
-        return result;
     }
-    // ──────────────────────────────────
 
 public async Task<EvidenceDto> CreateAsync(CreateEvidenceDto dto, CancellationToken ct = default)
 {
@@ -87,9 +120,8 @@ public async Task<EvidenceDto> CreateAsync(CreateEvidenceDto dto, CancellationTo
         throw new ArgumentException("Evidence must reference either an Action or an Assessment");
     var roles = currentUser.Roles.ToArray();
     var gra = HasRole(roles, "GRA");
-    if ((dto.AssessmentId.HasValue && !gra) ||
-        (!gra && !HasRole(roles, "ActionParty") && !HasRole(roles, "Auditee")))
-        throw new ForbiddenException("Only the assigned action party, assigned auditee or GRA can create evidence.");
+    if (dto.AssessmentId.HasValue && !gra)
+        throw new ForbiddenException("Only GRA can upload assessment-level evidence.");
     await new CreateEvidenceValidator().ValidateAndThrowAsync(dto, ct);
     var userId = await ResolveUserIdAsync(ct);
 
@@ -109,9 +141,15 @@ public async Task<EvidenceDto> CreateAsync(CreateEvidenceDto dto, CancellationTo
                 .FirstOrDefaultAsync(ct)
             ?? throw new ArgumentException("Action not found");
 
-        if (!gra && !(HasRole(roles, "ActionParty") && action.ActionPartyId == userId) &&
-            !(HasRole(roles, "Auditee") && action.AuditeeId == userId))
-            throw new ForbiddenException("Only the assigned action party, assigned auditee or GRA can create evidence.");
+        var coordinatorId = await db.Findings.IgnoreQueryFilters().AsNoTracking()
+            .Where(finding => finding.Id == action.FindingId && !finding.IsDeleted &&
+                              !finding.Assessment.IsDeleted)
+            .Select(finding => finding.Assessment.CoordinatorId).SingleOrDefaultAsync(ct);
+        var assignedActionParty = HasRole(roles, "ActionParty") && action.ActionPartyId == userId;
+        var assignedAuditee = HasRole(roles, "Auditee") && action.AuditeeId == userId;
+        var responsibleCoordinator = HasRole(roles, "AssuranceCoordinator") && coordinatorId == userId;
+        if (!gra && !assignedActionParty && !assignedAuditee && !responsibleCoordinator)
+            throw new ForbiddenException("Only the assigned action party, auditee, responsible assurance coordinator or GRA can create action evidence.");
     }
     if (dto.AssessmentId is Guid assessmentId)
     {
@@ -153,8 +191,8 @@ public async Task<EvidenceDto> CreateAsync(CreateEvidenceDto dto, CancellationTo
         var userId = await ResolveUserIdAsync(ct);
         var item = await db.Evidence.SingleOrDefaultAsync(evidence => evidence.Id == id && !evidence.IsDeleted, ct)
             ?? throw new ForbiddenException("Evidence not found or not visible to the current user.");
-        if (!HasRole(currentUser.Roles, "GRA") && item.UploadedById != userId)
-            throw new ForbiddenException("Only the uploader or GRA can delete evidence.");
+        if (!HasRole(currentUser.Roles, "GRA"))
+            throw new ForbiddenException("Only GRA can delete evidence.");
         item.IsDeleted = true;
         auditContext.SetReason($"Evidence deleted: {item.FileName}");
         await db.SaveChangesAsync(ct);
