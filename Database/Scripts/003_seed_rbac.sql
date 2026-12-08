@@ -47,7 +47,6 @@ BEGIN TRY
         (N'Auditee', N'Action', N'Open', N'Submitted', 1, 0, 0, 0, 0),
         (N'Auditee', N'Action', N'Submitted', N'Approved', 1, 0, 1, 0, 0),
         (N'Auditee', N'Action', N'Submitted', N'Rejected', 1, 0, 1, 0, 0),
-        (N'GRA', N'Action', N'Approved', N'Closed', 1, 1, 0, 0, 0),
         (N'Auditee', N'Action', N'Approved', N'Closed', 1, 0, 1, 0, 0),
         (N'Reviewer', N'Action', N'Closed', N'Reopened', 1, 0, 0, 1, 0),
         (N'GRA', N'Action', N'Closed', N'Reopened', 1, 0, 0, 1, 0),
