@@ -50,7 +50,7 @@ public class EvidenceServiceTests
     }
 
     [Fact]
-    public async Task DeleteRequiresUploaderOrGraAndPreservesRow()
+    public async Task OnlyGraCanDeleteEvidenceAndPreservesRow()
     {
         await using var f = new Fixture();
         await f.SeedAsync();
