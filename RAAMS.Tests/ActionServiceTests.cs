@@ -182,6 +182,7 @@ public class ActionServiceTests
         public Mock<ICurrentUserService> Current { get; } = new();
         public Mock<IAuditContext> Audit { get; } = new();
         public Mock<IWorkflowAuthorizationService> Workflow { get; } = new();
+        public Mock<IFieldPermissionService> FieldPermissions { get; } = new();
         public RaamsDbContext Db { get; }
         public ActionService Service { get; }
         public Finding Finding { get; }
@@ -198,7 +199,24 @@ public class ActionServiceTests
             Workflow.Setup(w => w.CanTransitionAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
                     It.IsAny<WorkflowOperation>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new WorkflowTransitionResult(true));
-            Service = new ActionService(Db, new RecordSecurityService(), Workflow.Object, Current.Object, Audit.Object, NullLogger<ActionService>.Instance);
+            FieldPermissions.Setup(p => p.GetAsync(It.IsAny<string>(), It.IsAny<string>(),
+                    It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+                .Returns((string entity, string field, IEnumerable<string> roles, CancellationToken ct) =>
+                {
+                    var roleSet = roles.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var editable = field switch
+                    {
+                        "ActionDescription" or "ActionRequired" => roleSet.Contains("GRA"),
+                        "Reportable" => roleSet.Contains("LeadAuditor"),
+                        "TargetDate" => roleSet.Contains("GRA"),
+                        "ActionPartyId" or "AuditeeId" => roleSet.Contains("AssuranceCoordinator"),
+                        "ActionTaken" => roleSet.Overlaps(new[] { "ActionParty", "Auditee", "AssuranceCoordinator", "GRA" }),
+                        _ => false
+                    };
+                    return Task.FromResult(new FieldPermissionResult(true, editable));
+                });
+            Service = new ActionService(Db, new RecordSecurityService(), Workflow.Object, FieldPermissions.Object,
+                Current.Object, Audit.Object, NullLogger<ActionService>.Instance);
             Finding = MakeFinding("OWN", Lead.Id, Other.Id);
             OtherFinding = MakeFinding("OTHER", Other.Id, Lead.Id);
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
