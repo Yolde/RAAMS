@@ -33,6 +33,7 @@ public class EvidenceServiceTests
         await f.Db.SaveChangesAsync();
         f.User.IsDeleted = true;
         await f.Db.SaveChangesAsync();
+        f.As(f.Other, "GRA");
         var page = await f.Service.ListAsync(f.Action.Id, 1, 1);
         Assert.Equal(2, page.TotalCount);
         Assert.Equal(latest.Id, Assert.Single(page.Items).Id);
@@ -43,7 +44,7 @@ public class EvidenceServiceTests
         Assert.NotNull(await f.Service.GetByIdAsync(old.Id));
         f.As(f.Other, "SuperAdmin");
         Assert.Empty((await f.Service.ListAsync(null, 1, 20)).Items);
-        f.As(f.User, "GRA");
+        f.As(f.Other, "GRA");
         Assert.Equal(2, (await f.Service.ListAsync(null, 1, 20)).TotalCount);
         await Assert.ThrowsAsync<ValidationException>(() => f.Service.ListAsync(null, 0, 20));
         await Assert.ThrowsAsync<ValidationException>(() => f.Service.ListAsync(null, int.MaxValue, 200));
