@@ -86,6 +86,34 @@ public class AssessmentServiceTests
     }
 
     [Fact]
+    public async Task UpdateRejectsAFieldWithoutExplicitEditPermission()
+    {
+        var userId = Guid.NewGuid();
+        var current = Current(userId, ["GRA"]);
+        await using var db = NewDb(NewOptions(), current);
+        db.Users.Add(User(userId, Guid.NewGuid(), "GRA"));
+        var assessment = Assessment("RA-2026-Q1-0001", userId, "Original");
+        db.Assessments.Add(assessment);
+        await db.SaveChangesAsync();
+
+        var fieldPermissions = new Mock<IFieldPermissionService>();
+        fieldPermissions.Setup(p => p.GetAsync("Assessment", "Name",
+                It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FieldPermissionResult(true, false));
+        var service = Service(db, current, fieldPermissions: fieldPermissions.Object);
+
+        await Assert.ThrowsAsync<RAAMS.Application.Common.Exceptions.ForbiddenException>(() =>
+            service.UpdateAsync(assessment.Id, new UpdateAssessmentDto
+            {
+                Name = "Changed", Scope = assessment.Scope, Function = assessment.Function,
+                Quarter = assessment.Quarter, Year = assessment.Year,
+                LineOfDefence = assessment.LineOfDefence.ToString(),
+                LeadAuditorId = assessment.LeadAuditorId, CoordinatorId = assessment.CoordinatorId
+            }));
+        Assert.Equal("Original", assessment.Name);
+    }
+
+    [Fact]
     public async Task StatusChangeRequiresWorkflowAuthorizationAndSetsCompletion()
     {
         var userId = Guid.NewGuid();
@@ -118,15 +146,20 @@ public class AssessmentServiceTests
 
     private static AssessmentService Service(
         RaamsDbContext db, ICurrentUserService current,
-        IWorkflowAuthorizationService? workflow = null)
+        IWorkflowAuthorizationService? workflow = null,
+        IFieldPermissionService? fieldPermissions = null)
     {
         var audit = Mock.Of<IAuditContext>();
         var workflowService = workflow ?? Mock.Of<IWorkflowAuthorizationService>();
-        var fieldPermissions = new Mock<IFieldPermissionService>();
-        fieldPermissions.Setup(p => p.GetAsync(It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new FieldPermissionResult(true, true));
-        return new AssessmentService(db, new RecordSecurityService(), workflowService, fieldPermissions.Object,
+        if (fieldPermissions is null)
+        {
+            var permissiveFieldPermissions = new Mock<IFieldPermissionService>();
+            permissiveFieldPermissions.Setup(p => p.GetAsync(It.IsAny<string>(), It.IsAny<string>(),
+                    It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new FieldPermissionResult(true, true));
+            fieldPermissions = permissiveFieldPermissions.Object;
+        }
+        return new AssessmentService(db, new RecordSecurityService(), workflowService, fieldPermissions,
             current, audit, NullLogger<AssessmentService>.Instance);
     }
 
