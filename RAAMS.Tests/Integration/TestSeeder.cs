@@ -62,30 +62,48 @@ public static class TestSeeder
                 Id = Guid.NewGuid(), RoleId = roles[role].Id, EntityType = entity, FieldName = field,
                 CanView = view, CanEdit = edit
             });
-        foreach (var (role, view, edit) in new[]
+
+        // Keep integration-test field grants aligned with Database/Scripts/003_seed_rbac.sql.
+        // L is stored as visible/non-editable in the current boolean model. ActionTaken
+        // for AP/AU is editable because their role descriptions explicitly permit that operation.
+        foreach (var rule in new[]
         {
-            ("GRA", true, true), ("LeadAuditor", true, false), ("AssuranceCoordinator", true, false),
-            ("ActionParty", false, false), ("Auditee", true, false), ("Reviewer", true, false)
+            (Entity: "Assessment", Field: "ReferenceNumber", AP: "N", AU: "N", LA: "E", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Assessment", Field: "Name", AP: "N", AU: "E", LA: "E", AC: "L", GRA: "N", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Assessment", Field: "Scope", AP: "N", AU: "E", LA: "E", AC: "L", GRA: "N", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Assessment", Field: "Function", AP: "N", AU: "E", LA: "L", AC: "E", GRA: "L", Reviewer: "N", Sponsor: "L"),
+            (Entity: "Assessment", Field: "LineOfDefence", AP: "N", AU: "E", LA: "L", AC: "E", GRA: "L", Reviewer: "N", Sponsor: "L"),
+            (Entity: "Assessment", Field: "Quarter", AP: "N", AU: "E", LA: "E", AC: "E", GRA: "L", Reviewer: "N", Sponsor: "N"),
+            (Entity: "Assessment", Field: "Year", AP: "N", AU: "E", LA: "E", AC: "E", GRA: "L", Reviewer: "N", Sponsor: "N"),
+            (Entity: "Assessment", Field: "LeadAuditorId", AP: "N", AU: "L", LA: "L", AC: "E", GRA: "L", Reviewer: "L", Sponsor: "N"),
+            (Entity: "Assessment", Field: "CoordinatorId", AP: "N", AU: "N", LA: "L", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Assessment", Field: "Status", AP: "N", AU: "E", LA: "E", AC: "E", GRA: "L", Reviewer: "N", Sponsor: "L"),
+            (Entity: "Assessment", Field: "CompletionDate", AP: "N", AU: "N", LA: "L", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Assessment", Field: "CancellationReason", AP: "N", AU: "E", LA: "E", AC: "E", GRA: "L", Reviewer: "N", Sponsor: "N"),
+            (Entity: "Action", Field: "ReferenceNumber", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "ActionPartyId", AP: "L", AU: "L", LA: "N", AC: "E", GRA: "L", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "AuditeeId", AP: "L", AU: "L", LA: "N", AC: "E", GRA: "L", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "ActionDescription", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "ActionRequired", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "Reportable", AP: "L", AU: "L", LA: "E", AC: "L", GRA: "N", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "TargetDate", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "ActionTaken", AP: "E", AU: "E", LA: "N", AC: "E", GRA: "E", Reviewer: "L", Sponsor: "N"),
+            (Entity: "Action", Field: "Status", AP: "L", AU: "E", LA: "E", AC: "E", GRA: "N", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "DateClosed", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "PreviousTargetDate", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "Aging", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "NumberOfTargetDateChanges", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L")
         })
-            Field(role, "Action", "TargetDate", view, edit);
-        foreach (var (role, view, edit) in new[]
         {
-            ("GRA", true, true), ("ActionParty", true, true), ("Auditee", true, true),
-            ("AssuranceCoordinator", true, false), ("Reviewer", true, false), ("Sponsor", false, false)
-        })
-            Field(role, "Action", "ActionTaken", view, edit);
-        foreach (var role in new[] { "GRA", "ActionParty", "Auditee", "Reviewer" })
-            Field(role, "Action", "Status", true, role == "GRA");
-        Field("GRA", "User", "Role", true, true);
-        Field("SuperAdmin", "User", "Role", true, true);
-        foreach (var role in roleNames)
-        {
-            foreach (var field in new[] { "ActionPartyId", "AuditeeId", "ReferenceNumber" })
-                Field(role, "Action", field, true, role == "GRA");
-            var effectiveness = role is "GRA" or "Reviewer";
-            Field(role, "Action", "EffectivenessRating", effectiveness, effectiveness);
-            foreach (var field in new[] { "Function", "Department" })
-                Field(role, "User", field, true, role == "GRA");
+            void Add(string role, string code) =>
+                Field(role, rule.Entity, rule.Field, code != "N", code == "E");
+            Add("ActionParty", rule.AP);
+            Add("Auditee", rule.AU);
+            Add("LeadAuditor", rule.LA);
+            Add("AssuranceCoordinator", rule.AC);
+            Add("GRA", rule.GRA);
+            Add("Reviewer", rule.Reviewer);
+            Add("Sponsor", rule.Sponsor);
         }
 
         void Workflow(string role, string entity, string from, string to, bool edit = false, bool approve = false, bool reopen = false) =>
