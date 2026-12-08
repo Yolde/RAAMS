@@ -172,7 +172,7 @@ public class EscalationEmailTests
             var options = new DbContextOptionsBuilder<RaamsDbContext>()
                 .UseInMemoryDatabase(Guid.NewGuid().ToString(), o => o.EnableNullChecks(false)).Options;
             Db = new RaamsDbContext(options, Current.Object, Mock.Of<IAuditContext>(), NullLogger<AuditSaveChangesInterceptor>.Instance);
-            Service = new AssessmentService(Db, new RecordSecurityService(), Mock.Of<IWorkflowAuthorizationService>(),
+            Service = new AssessmentService(Db, new RecordSecurityService(), Mock.Of<IWorkflowAuthorizationService>(), Mock.Of<IFieldPermissionService>(),
                 Current.Object, Mock.Of<IAuditContext>(), NullLogger<AssessmentService>.Instance);
             Assessment = new Assessment
             {
