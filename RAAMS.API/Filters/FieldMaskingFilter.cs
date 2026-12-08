@@ -38,34 +38,62 @@ public class FieldMaskingFilter(ILogger<FieldMaskingFilter> logger) : IAsyncActi
             .ToArray();
         var service = context.HttpContext.RequestServices.GetRequiredService<IFieldPermissionService>();
         var permissions = new Dictionary<string, FieldPermissionResult>(StringComparer.Ordinal);
+        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
+
+        static bool IsScalar(Type type) =>
+            type.IsValueType || type == typeof(string) || type == typeof(byte[]);
 
         async Task MaskAsync(object item)
         {
+            if (!visited.Add(item))
+                return;
+
             foreach (var property in item.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
-                var attribute = property.GetCustomAttribute<MaskablePropertyAttribute>(inherit: true);
-                if (attribute is null)
+                if (property.GetIndexParameters().Length != 0 || property.GetMethod is not { IsPublic: true })
                     continue;
 
-                if (!permissions.TryGetValue(attribute.FieldName, out var permission))
+                var attribute = property.GetCustomAttribute<MaskablePropertyAttribute>(inherit: true);
+                if (attribute is not null)
                 {
-                    permission = await service.GetAsync(maskable.EntityType, attribute.FieldName, roles,
-                        context.HttpContext.RequestAborted);
-                    permissions.Add(attribute.FieldName, permission);
+                    var entityType = attribute.EntityType ?? maskable.EntityType;
+                    var permissionKey = $"{entityType}.{attribute.FieldName}";
+                    if (!permissions.TryGetValue(permissionKey, out var permission))
+                    {
+                        permission = await service.GetAsync(entityType, attribute.FieldName, roles,
+                            context.HttpContext.RequestAborted);
+                        permissions.Add(permissionKey, permission);
+                    }
+
+                    if (!permission.CanView)
+                    {
+                        if (property.SetMethod is not { IsPublic: true })
+                            throw new InvalidOperationException($"Maskable property {item.GetType().FullName}.{property.Name} must have a public setter.");
+
+                        var propertyType = property.PropertyType;
+                        var maskedValue = propertyType.IsValueType && Nullable.GetUnderlyingType(propertyType) is null
+                            ? Activator.CreateInstance(propertyType)
+                            : null;
+                        property.SetValue(item, maskedValue);
+                        logger.LogDebug("Masked field {EntityType}.{FieldName}", entityType, attribute.FieldName);
+                        continue;
+                    }
                 }
 
-                if (permission.CanView)
+                var value = property.GetValue(item);
+                if (value is null || IsScalar(value.GetType()))
                     continue;
 
-                if (property.SetMethod is not { IsPublic: true } || property.GetIndexParameters().Length != 0)
-                    throw new InvalidOperationException($"Maskable property {item.GetType().FullName}.{property.Name} must have a public setter and no index parameters.");
-
-                var propertyType = property.PropertyType;
-                var maskedValue = propertyType.IsValueType && Nullable.GetUnderlyingType(propertyType) is null
-                    ? Activator.CreateInstance(propertyType)
-                    : null;
-                property.SetValue(item, maskedValue);
-                logger.LogDebug("Masked field {EntityType}.{FieldName}", maskable.EntityType, attribute.FieldName);
+                if (value is IEnumerable nestedItems)
+                {
+                    foreach (var nestedItem in nestedItems)
+                        if (nestedItem is not null && !IsScalar(nestedItem.GetType()))
+                            await MaskAsync(nestedItem);
+                }
+                else
+                {
+                    await MaskAsync(value);
+                }
             }
         }
 
