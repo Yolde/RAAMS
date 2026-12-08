@@ -4,24 +4,24 @@ namespace RAAMS.Application.Actions;
 
 public class ActionDto
 {
-        [MaskableProperty("ActionPartyId", "Action")]
+    [MaskableProperty("ActionPartyId", "Action")]
     public string ActionPartyName { get; set; } = null!;
     public Guid Id { get; set; }
     public Guid FindingId { get; set; }
     public string FindingReference { get; set; } = null!;
-        [MaskableProperty("ReferenceNumber", "Action")]
+    [MaskableProperty("ReferenceNumber", "Action")]
     public string ReferenceNumber { get; set; } = null!;
-        [MaskableProperty("Reportable", "Action")]
+    [MaskableProperty("Reportable", "Action")]
     public string Reportable { get; set; } = null!;
-        [MaskableProperty("ActionDescription", "Action")]
+    [MaskableProperty("ActionDescription", "Action")]
     public string ActionDescription { get; set; } = null!;
-        [MaskableProperty("ActionRequired", "Action")]
+    [MaskableProperty("ActionRequired", "Action")]
     public string ActionRequired { get; set; } = null!;
-        [MaskableProperty("ActionPartyId", "Action")]
+    [MaskableProperty("ActionPartyId", "Action")]
     public Guid ActionPartyId { get; set; }
-        [MaskableProperty("AuditeeId", "Action")]
+    [MaskableProperty("AuditeeId", "Action")]
     public Guid AuditeeId { get; set; }
-        [MaskableProperty("AuditeeId", "Action")]
+    [MaskableProperty("AuditeeId", "Action")]
     public string AuditeeName { get; set; } = null!;
     [MaskableProperty("TargetDate", "Action")]
     public DateOnly? TargetDate { get; set; }
@@ -31,7 +31,7 @@ public class ActionDto
     public string? Status { get; set; }
     public DateTime? SubmittedDate { get; set; }
     public DateTime? ApprovedDate { get; set; }
-        [MaskableProperty("ClosedDate", "Action")]
+    [MaskableProperty("ClosedDate", "Action")]
     public DateTime? ClosedDate { get; set; }
     public DateTime CreatedDate { get; set; }
 }
