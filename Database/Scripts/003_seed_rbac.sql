@@ -60,7 +60,7 @@ BEGIN TRY
         (N'GRA', N'Assessment', N'Planned', N'Deferred', 1, 1, 0, 0, 0),
         (N'GRA', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0),
         (N'LeadAuditor', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0),
-        (N'GRA', N'Assessment', N'Completed', N'Reopened', 1, 0, 0, 1, 0);
+        (N'GRA', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0);
 
     -- GRA samples and reopens closed actions; the TeamMate matrix does not give GRA
     -- the Auditee's approval/final-closure operation. Remove the legacy seeded grant.
@@ -71,6 +71,15 @@ BEGIN TRY
       AND permission.EntityType = N'Action'
       AND permission.CurrentStatus = N'Approved'
       AND permission.TargetStatus = N'Closed';
+
+    -- The listed Assessment/Action transitions are the complete seeded workflow policy.
+    -- Clear prior seeded or manually added transitions for these entities so stale grants
+    -- cannot continue authorizing a transition omitted by the governing document.
+    DELETE FROM dbo.WorkflowPermissions
+    WHERE EntityType IN (N'Assessment', N'Action')
+      AND RoleId IN (SELECT Id FROM dbo.Roles WHERE Name IN
+          (N'GRA', N'LeadAuditor', N'AssuranceCoordinator', N'Auditee',
+           N'ActionParty', N'Reviewer', N'Sponsor', N'SuperAdmin'));
 
     MERGE dbo.WorkflowPermissions WITH (HOLDLOCK) AS target
     USING (
