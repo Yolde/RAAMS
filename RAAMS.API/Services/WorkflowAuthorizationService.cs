@@ -94,8 +94,7 @@ public class WorkflowAuthorizationService(
         targetStatus.Equals("Reopened", StringComparison.OrdinalIgnoreCase)
             ? WorkflowPermissionKind.Reopen
             : targetStatus.Equals("Approved", StringComparison.OrdinalIgnoreCase) ||
-              targetStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase) ||
-              targetStatus.Equals("Closed", StringComparison.OrdinalIgnoreCase)
+              targetStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase)
                 ? WorkflowPermissionKind.Approve
                 : WorkflowPermissionKind.Edit;
 
