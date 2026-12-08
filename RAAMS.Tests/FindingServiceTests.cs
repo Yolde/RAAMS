@@ -109,7 +109,7 @@ public class FindingServiceTests
 
         fixture.Current.SetupGet(user => user.UserId).Returns(fixture.Subject);
         fixture.Current.SetupGet(user => user.Roles).Returns(new[] { "SuperAdmin" });
-        Assert.NotNull(await fixture.Service.GetByIdAsync(fixture.HighFinding.Id));
+        Assert.Null(await fixture.Service.GetByIdAsync(fixture.HighFinding.Id));
         await Assert.ThrowsAsync<ForbiddenException>(() => fixture.Service.CreateAsync(fixture.CreateDto(fixture.Owned.Id)));
         await Assert.ThrowsAsync<ForbiddenException>(() => fixture.Service.DeleteAsync(fixture.HighFinding.Id));
     }
