@@ -115,6 +115,9 @@ public class ActionServiceTests
         var approved = await f.Service.ApproveAsync(f.Overdue.Id, new ApproveActionDto { Comments = "approved" });
         Assert.Equal("Approved", approved.Status);
         Assert.NotNull(approved.ApprovedDate);
+        f.As(f.Lead, "GRA");
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            f.Service.CloseAsync(f.Overdue.Id, new CloseActionDto { Comments = "GRA must not close" }));
         f.Overdue.Status = ActionStatus.Closed;
         await f.Db.SaveChangesAsync();
         f.As(f.Lead, "Reviewer");
