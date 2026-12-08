@@ -66,7 +66,7 @@ public class EscalationSqlIntegrationTests
             db.Users.Add(user);
             db.Actions.Add(action);
             await db.SaveChangesAsync();
-            var evidence = new EvidenceService(db, current.Object, audit, NullLogger<EvidenceService>.Instance);
+            var evidence = new EvidenceService(db, new RecordSecurityService(), current.Object, audit, NullLogger<EvidenceService>.Instance);
             await evidence.CreateAsync(new CreateEvidenceDto { AssessmentId = assessment.Id,
                 FileName = "earlier", ContentType = "text/plain", SizeBytes = 1 });
             current.SetupGet(u => u.Roles).Returns(["Auditee"]);
