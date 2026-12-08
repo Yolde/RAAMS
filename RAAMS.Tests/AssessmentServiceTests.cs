@@ -76,6 +76,7 @@ public class AssessmentServiceTests
             Name = "Updated", Scope = "New scope", Function = "Finance", Quarter = "Q2", Year = 2026,
             LeadAuditorId = userId, CoordinatorId = userId, ReferenceNumber = "ignored", LineOfDefence = "LOD3"
         });
+        Assert.Equal("ignored", updated.ReferenceNumber);
         Assert.Equal("Updated", updated.Name);
         Assert.Equal("LOD3", updated.LineOfDefence);
         Assert.Equal("Satisfactory", updated.Opinion);
@@ -108,7 +109,7 @@ public class AssessmentServiceTests
         await Assert.ThrowsAsync<RAAMS.Application.Common.Exceptions.ForbiddenException>(() =>
             service.UpdateAsync(assessment.Id, new UpdateAssessmentDto
             {
-                Name = "Changed", Scope = assessment.Scope, Function = assessment.Function,
+                ReferenceNumber = assessment.ReferenceNumber, Name = "Changed", Scope = assessment.Scope, Function = assessment.Function,
                 Quarter = assessment.Quarter, Year = assessment.Year,
                 LineOfDefence = assessment.LineOfDefence.ToString(),
                 LeadAuditorId = assessment.LeadAuditorId, CoordinatorId = assessment.CoordinatorId
