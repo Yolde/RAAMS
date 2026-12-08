@@ -411,6 +411,7 @@ public class AssessmentService(
         var entity = await EditableAssessments(userId).SingleOrDefaultAsync(assessment => assessment.Id == id, ct)
                      ?? throw new ForbiddenException("Assessment not found or not visible to the current user.");
 
+        if (entity.ReferenceNumber != dto.ReferenceNumber) await RequireFieldEditAsync("ReferenceNumber", ct);
         if (entity.Name != dto.Name) await RequireFieldEditAsync("Name", ct);
         if (entity.Scope != dto.Scope) await RequireFieldEditAsync("Scope", ct);
         if (entity.Function != dto.Function) await RequireFieldEditAsync("Function", ct);
@@ -427,6 +428,7 @@ public class AssessmentService(
         if (entity.LeadAuditorId != dto.LeadAuditorId) await RequireFieldEditAsync("LeadAuditorId", ct);
         if (entity.CoordinatorId != dto.CoordinatorId) await RequireFieldEditAsync("CoordinatorId", ct);
 
+        entity.ReferenceNumber = dto.ReferenceNumber!;
         entity.Name = dto.Name;
         entity.Scope = dto.Scope;
         entity.Function = dto.Function;
