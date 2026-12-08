@@ -29,8 +29,8 @@ public class WorkflowAuthorizationServiceTests
             Permission(viewer, "Submitted", canView: true),
             Permission(editor, "Submitted", canEdit: true),
             Permission(approver, "Submitted", canApprove: true),
-            Permission(editor, "Reopened", canReopen: true),
             Permission(editor, "Deleted", canDelete: true),
+            Permission(approver, "Approved", canApprove: true),
             Permission(reopener, "Reopened", canReopen: true),
             Permission(deleter, "Deleted", canDelete: true));
         await db.SaveChangesAsync();
@@ -49,7 +49,7 @@ public class WorkflowAuthorizationServiceTests
         Assert.False((await service.CanTransitionAsync("Action", "Open", "Deleted", ["Deleter"])).Allowed);
         Assert.False((await service.CanTransitionAsync("Assessment", "Open", "Submitted", ["Editor"])).Allowed);
         var targets = (await service.GetAllowedNextStatusesAsync("Action", "Open", ["Viewer", "Editor", "Approver"])).Order().ToArray();
-        Assert.Equal(new[] { "Submitted" }, targets);
+        Assert.Equal(new[] { "Approved", "Submitted" }, targets);
         Assert.Empty(await service.GetAllowedNextStatusesAsync("Action", "Open", ["Viewer"]));
         Assert.Empty(await service.GetAllowedNextStatusesAsync("Action", "Open", []));
     }
