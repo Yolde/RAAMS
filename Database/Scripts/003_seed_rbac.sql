@@ -4,8 +4,8 @@ DELETE FROM dbo.WorkflowPermissions;
 DELETE FROM dbo.FieldPermissions;
 
 This seed reconciles the TeamMate workflow and field matrix rows it owns. Existing unrelated role grants are retained.
-Action.Rejected and Assessment.Reopened are not yet members of the corresponding
-domain enums; the application must support them before those transitions can run.
+Action.Rejected is a workflow decision label, not a persisted ActionStatus value;
+the service records the return-to-Open outcome while preserving the rejection reason.
 EffectivenessRating and User.Role are policy field names, not columns in 001_schema.
 EffectivenessRating defaults to no view or edit for roles other than GRA and Reviewer.
 */
