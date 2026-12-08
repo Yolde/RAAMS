@@ -27,6 +27,12 @@ public class ActionService(
     {
         Id = action.Id,
         FindingId = action.FindingId,
+        AssessmentId = action.Finding.AssessmentId,
+        AssessmentName = action.Finding.Assessment.Name,
+        LineOfDefence = action.Finding.Assessment.LineOfDefence.ToString(),
+        Severity = action.Finding.Severity.ToString(),
+        FindingShortDescription = action.Finding.Description,
+        AssuranceCoordinatorId = action.Finding.Assessment.CoordinatorId,
         FindingReference = action.Finding.ReferenceNumber,
         ReferenceNumber = action.ReferenceNumber,
         Reportable = action.Reportable.ToString(),
