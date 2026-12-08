@@ -35,6 +35,9 @@ public class AssessmentService(
             throw new ForbiddenException($"You do not have permission to edit Assessment.{fieldName}.");
     }
 
+    private static bool HasRole(IEnumerable<string> roles, string roleName) =>
+        roles.Any(role => string.Equals(role, roleName, StringComparison.OrdinalIgnoreCase));
+
     private static readonly Expression<Func<Assessment, AssessmentDto>> AssessmentProjection = assessment => new()
     {
         Id = assessment.Id,
@@ -365,6 +368,8 @@ public class AssessmentService(
     public async Task<AssessmentDto> CreateAsync(CreateAssessmentDto dto, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(dto);
+        if (!HasRole(currentUser.Roles, "GRA"))
+            throw new ForbiddenException("Only GRA can upload and register assessments.");
         await new CreateAssessmentValidator().ValidateAndThrowAsync(dto, ct);
 
         var sequence = await db.Assessments.IgnoreQueryFilters()
@@ -445,7 +450,13 @@ public class AssessmentService(
         var userId = await ResolveCurrentUserIdAsync(ct);
         var entity = await EditableAssessments(userId).SingleOrDefaultAsync(assessment => assessment.Id == id, ct)
                      ?? throw new ForbiddenException("Assessment not found or not visible to the current user.");
+        await RequireFieldEditAsync("Status", ct);
         var currentStatus = entity.Status.ToString();
+        if (Enum.TryParse<AssessmentStatus>(dto.TargetStatus, ignoreCase: false, out var requestedStatus) &&
+            requestedStatus is AssessmentStatus.Cancelled or AssessmentStatus.Deferred &&
+            entity.CancellationReason != dto.Reason)
+            await RequireFieldEditAsync("CancellationReason", ct);
+
         var result = await workflowAuthorization.CanTransitionAsync(
             "Assessment", currentStatus, dto.TargetStatus, WorkflowOperation.Edit, currentUser.Roles, ct);
         if (!result.Allowed)
