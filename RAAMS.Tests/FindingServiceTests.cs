@@ -7,6 +7,7 @@ using RAAMS.Application.Auditing;
 using RAAMS.Application.Common.Exceptions;
 using RAAMS.Application.Findings;
 using RAAMS.Application.Services;
+using RAAMS.Domain.Entities.Actions;
 using RAAMS.Domain.Entities.Assessments;
 using RAAMS.Domain.Entities.Findings;
 using RAAMS.Domain.Entities.Users;
@@ -41,6 +42,27 @@ public class FindingServiceTests
             fixture.Service.ListAsync(new FindingFilterDto { Severity = "99" }));
         await Assert.ThrowsAsync<ValidationException>(() =>
             fixture.Service.ListAsync(new FindingFilterDto { Page = int.MaxValue, PageSize = 200 }));
+    }
+
+    [Fact]
+    public async Task AuditeeFindingReadScopeIsLimitedToFindingsWithTheirAssignedActions()
+    {
+        await using var fixture = new Fixture(["Auditee"]);
+        await fixture.SeedAsync();
+        var action = new ActionEntity
+        {
+            Id = Guid.NewGuid(), Finding = fixture.HighFinding, ReferenceNumber = "A-1",
+            ActionDescription = "Assigned", ActionRequired = "Complete",
+            ActionPartyId = Guid.NewGuid(), AuditeeId = fixture.UserId,
+            TargetDate = DateOnly.FromDateTime(DateTime.UtcNow), Status = ActionStatus.Open
+        };
+        fixture.Db.Actions.Add(action);
+        await fixture.Db.SaveChangesAsync();
+
+        var page = await fixture.Service.ListAsync(new FindingFilterDto());
+
+        Assert.Equal(fixture.HighFinding.Id, Assert.Single(page.Items).Id);
+        Assert.Null(await fixture.Service.GetByIdAsync(fixture.OtherFinding.Id));
     }
 
     [Fact]
