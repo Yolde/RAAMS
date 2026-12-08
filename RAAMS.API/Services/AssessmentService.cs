@@ -23,10 +23,18 @@ public class AssessmentService(
     RaamsDbContext db,
     IRecordSecurityService recordSecurity,
     IWorkflowAuthorizationService workflowAuthorization,
+    IFieldPermissionService fieldPermissions,
     ICurrentUserService currentUser,
     IAuditContext auditContext,
     ILogger<AssessmentService> logger) : IAssessmentService
 {
+    private async Task RequireFieldEditAsync(string fieldName, CancellationToken ct)
+    {
+        var permission = await fieldPermissions.GetAsync("Assessment", fieldName, currentUser.Roles, ct);
+        if (!permission.CanEdit)
+            throw new ForbiddenException($"You do not have permission to edit Assessment.{fieldName}.");
+    }
+
     private static readonly Expression<Func<Assessment, AssessmentDto>> AssessmentProjection = assessment => new()
     {
         Id = assessment.Id,
@@ -398,14 +406,28 @@ public class AssessmentService(
         var entity = await EditableAssessments(userId).SingleOrDefaultAsync(assessment => assessment.Id == id, ct)
                      ?? throw new ForbiddenException("Assessment not found or not visible to the current user.");
 
+        if (entity.Name != dto.Name) await RequireFieldEditAsync("Name", ct);
+        if (entity.Scope != dto.Scope) await RequireFieldEditAsync("Scope", ct);
+        if (entity.Function != dto.Function) await RequireFieldEditAsync("Function", ct);
+        if (entity.Quarter != dto.Quarter) await RequireFieldEditAsync("Quarter", ct);
+        if (entity.Year != dto.Year) await RequireFieldEditAsync("Year", ct);
+        var lineOfDefence = Enum.Parse<LineOfDefence>(dto.LineOfDefence);
+        if (entity.LineOfDefence != lineOfDefence) await RequireFieldEditAsync("LineOfDefence", ct);
+        if (dto.Opinion is not null)
+        {
+            var opinion = Enum.Parse<AssessmentOpinion>(dto.Opinion);
+            if (entity.Opinion != opinion) await RequireFieldEditAsync("Opinion", ct);
+            entity.Opinion = opinion;
+        }
+        if (entity.LeadAuditorId != dto.LeadAuditorId) await RequireFieldEditAsync("LeadAuditorId", ct);
+        if (entity.CoordinatorId != dto.CoordinatorId) await RequireFieldEditAsync("CoordinatorId", ct);
+
         entity.Name = dto.Name;
         entity.Scope = dto.Scope;
         entity.Function = dto.Function;
         entity.Quarter = dto.Quarter;
         entity.Year = dto.Year;
-        entity.LineOfDefence = Enum.Parse<LineOfDefence>(dto.LineOfDefence);
-        if (dto.Opinion is not null)
-            entity.Opinion = Enum.Parse<AssessmentOpinion>(dto.Opinion);
+        entity.LineOfDefence = lineOfDefence;
         entity.LeadAuditorId = dto.LeadAuditorId;
         entity.CoordinatorId = dto.CoordinatorId;
         auditContext.SetReason($"Assessment updated: {dto.Name}");
