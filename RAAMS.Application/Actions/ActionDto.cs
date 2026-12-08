@@ -8,6 +8,18 @@ public class ActionDto
     public string ActionPartyName { get; set; } = null!;
     public Guid Id { get; set; }
     public Guid FindingId { get; set; }
+    [MaskableProperty("AssessmentId", "Action")]
+    public Guid AssessmentId { get; set; }
+    [MaskableProperty("AssessmentName", "Action")]
+    public string AssessmentName { get; set; } = null!;
+    [MaskableProperty("LineOfDefence", "Action")]
+    public string LineOfDefence { get; set; } = null!;
+    [MaskableProperty("Severity", "Action")]
+    public string Severity { get; set; } = null!;
+    [MaskableProperty("FindingShortDescription", "Action")]
+    public string FindingShortDescription { get; set; } = null!;
+    [MaskableProperty("AssuranceCoordinatorId", "Action")]
+    public Guid AssuranceCoordinatorId { get; set; }
     public string FindingReference { get; set; } = null!;
     [MaskableProperty("ReferenceNumber", "Action")]
     public string ReferenceNumber { get; set; } = null!;
