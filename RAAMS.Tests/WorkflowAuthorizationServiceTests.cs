@@ -23,12 +23,16 @@ public class WorkflowAuthorizationServiceTests
         var viewer = new Role { Id = Guid.NewGuid(), Name = "Viewer" };
         var editor = new Role { Id = Guid.NewGuid(), Name = "Editor" };
         var approver = new Role { Id = Guid.NewGuid(), Name = "Approver" };
+        var reopener = new Role { Id = Guid.NewGuid(), Name = "Reopener" };
+        var deleter = new Role { Id = Guid.NewGuid(), Name = "Deleter" };
         db.WorkflowPermissions.AddRange(
             Permission(viewer, "Submitted", canView: true),
             Permission(editor, "Submitted", canEdit: true),
             Permission(approver, "Submitted", canApprove: true),
             Permission(editor, "Reopened", canReopen: true),
-            Permission(editor, "Deleted", canDelete: true));
+            Permission(editor, "Deleted", canDelete: true),
+            Permission(reopener, "Reopened", canReopen: true),
+            Permission(deleter, "Deleted", canDelete: true));
         await db.SaveChangesAsync();
         var service = new WorkflowAuthorizationService(db, NullLogger<WorkflowAuthorizationService>.Instance);
 
@@ -37,18 +41,21 @@ public class WorkflowAuthorizationServiceTests
         Assert.Equal(new WorkflowTransitionResult(false, "User roles not authorized for this transition"),
             await service.CanTransitionAsync("Action", "Open", "Submitted", ["Viewer"]));
         Assert.True((await service.CanTransitionAsync("Action", "Open", "Submitted", ["Viewer", "Editor"])).Allowed);
-        Assert.True((await service.CanTransitionAsync("Action", "Open", "Submitted", ["Approver"])).Allowed);
-        Assert.True((await service.CanTransitionAsync("Action", "Open", "Reopened", ["Editor"])).Allowed);
-        Assert.True((await service.CanTransitionAsync("Action", "Open", "Deleted", ["Editor"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Submitted", ["Approver"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Approved", ["Editor"])).Allowed);
+        Assert.True((await service.CanTransitionAsync("Action", "Open", "Approved", ["Approver"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Reopened", ["Editor"])).Allowed);
+        Assert.True((await service.CanTransitionAsync("Action", "Open", "Reopened", ["Reopener"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Deleted", ["Deleter"])).Allowed);
         Assert.False((await service.CanTransitionAsync("Assessment", "Open", "Submitted", ["Editor"])).Allowed);
         var targets = (await service.GetAllowedNextStatusesAsync("Action", "Open", ["Viewer", "Editor", "Approver"])).Order().ToArray();
-        Assert.Equal(new[] { "Deleted", "Reopened", "Submitted" }, targets);
+        Assert.Equal(new[] { "Submitted" }, targets);
         Assert.Empty(await service.GetAllowedNextStatusesAsync("Action", "Open", ["Viewer"]));
         Assert.Empty(await service.GetAllowedNextStatusesAsync("Action", "Open", []));
     }
 
     [Fact]
-    public async Task AdminOverrideIsSeparateFromConfiguredStatusDiscovery()
+    public async Task GRAAndSuperAdminMustHaveExplicitWorkflowPermissions()
     {
         var options = new DbContextOptionsBuilder<RaamsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -56,8 +63,8 @@ public class WorkflowAuthorizationServiceTests
         await using var db = new RaamsDbContext(options, Mock.Of<ICurrentUserService>(), Mock.Of<IAuditContext>(), NullLogger<AuditSaveChangesInterceptor>.Instance);
         var service = new WorkflowAuthorizationService(db, NullLogger<WorkflowAuthorizationService>.Instance);
 
-        Assert.True((await service.CanTransitionAsync("Action", "Open", "Unconfigured", ["gra"])).Allowed);
-        Assert.True((await service.CanTransitionAsync("Action", "Open", "Unconfigured", ["superadmin"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Unconfigured", ["gra"])).Allowed);
+        Assert.False((await service.CanTransitionAsync("Action", "Open", "Unconfigured", ["superadmin"])).Allowed);
         Assert.Empty(await service.GetAllowedNextStatusesAsync("Action", "Open", ["GRA"]));
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
