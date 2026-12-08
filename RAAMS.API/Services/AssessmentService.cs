@@ -117,16 +117,31 @@ public class AssessmentService(
             .Where(item => !item.IsDeleted && item.AssessmentId == assessmentId &&
                 item.ActionId == null);
 
-    public async Task<IReadOnlyList<EscalationEmailDto>> ListEscalationEmailsAsync(Guid assessmentId, CancellationToken ct = default) =>
-        await EscalationEmails(assessmentId).OrderByDescending(item => item.UploadedAt)
+    public async Task<IReadOnlyList<EscalationEmailDto>> ListEscalationEmailsAsync(Guid assessmentId, CancellationToken ct = default)
+    {
+        if (!HasRole(currentUser.Roles, "GRA") && !HasRole(currentUser.Roles, "Auditee"))
+            return Array.Empty<EscalationEmailDto>();
+        var userId = await ResolveCurrentUserIdAsync(ct);
+        if (!await VisibleAssessments(userId).AnyAsync(assessment => assessment.Id == assessmentId, ct))
+            return Array.Empty<EscalationEmailDto>();
+        return await EscalationEmails(assessmentId).OrderByDescending(item => item.UploadedAt)
             .ThenBy(item => item.Id).Select(EscalationProjection).ToListAsync(ct);
+    }
 
-    public async Task<EscalationEmailFile?> GetEscalationEmailFileAsync(Guid assessmentId, Guid emailId, CancellationToken ct = default) =>
-        await (from item in EscalationEmails(assessmentId)
-               join content in db.EvidenceContents.AsNoTracking() on item.Id equals content.EvidenceId
-               where item.Id == emailId
-               select new EscalationEmailFile(item.FileName, item.ContentType, content.Data))
+    public async Task<EscalationEmailFile?> GetEscalationEmailFileAsync(
+        Guid assessmentId, Guid emailId, CancellationToken ct = default)
+    {
+        if (!HasRole(currentUser.Roles, "GRA") && !HasRole(currentUser.Roles, "Auditee"))
+            return null;
+        var userId = await ResolveCurrentUserIdAsync(ct);
+        if (!await VisibleAssessments(userId).AnyAsync(assessment => assessment.Id == assessmentId, ct))
+            return null;
+        return await (from item in EscalationEmails(assessmentId)
+                      join content in db.EvidenceContents.AsNoTracking() on item.Id equals content.EvidenceId
+                      where item.Id == emailId
+                      select new EscalationEmailFile(item.FileName, item.ContentType, content.Data))
             .SingleOrDefaultAsync(ct);
+    }
 
     private async Task ValidateEscalationWorkflowAsync(Assessment assessment, CancellationToken ct)
     {
@@ -157,9 +172,9 @@ public class AssessmentService(
             .Select(user => user.Id).SingleOrDefaultAsync(ct);
         if (userId == Guid.Empty)
             throw new ForbiddenException("A registered user is required to upload escalation emails.");
-        var assessment = await db.Assessments.AsNoTracking()
-            .FirstOrDefaultAsync(item => item.Id == assessmentId && !item.IsDeleted, ct)
-            ?? throw new ArgumentException("Assessment not found");
+        var assessment = await VisibleAssessments(userId)
+            .FirstOrDefaultAsync(item => item.Id == assessmentId, ct)
+            ?? throw new ArgumentException("Assessment not found or not visible to the current user.");
         await ValidateEscalationWorkflowAsync(assessment, ct);
         await new UploadEscalationEmailValidator().ValidateAndThrowAsync(dto, ct);
         const int maxSize = 20 * 1024 * 1024;
