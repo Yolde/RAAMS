@@ -79,9 +79,9 @@ public class WorkflowAuthorizationService(
         return permissions
             .Where(permission => RequiredPermissionFor(permission.TargetStatus) switch
             {
-                WorkflowPermissionKind.Edit => permission.CanEdit,
-                WorkflowPermissionKind.Approve => permission.CanApprove,
-                WorkflowPermissionKind.Reopen => permission.CanReopen,
+                WorkflowOperation.Edit => permission.CanEdit,
+                WorkflowOperation.Approve => permission.CanApprove,
+                WorkflowOperation.Reopen => permission.CanReopen,
                 _ => false
             })
             .Select(permission => permission.TargetStatus)
