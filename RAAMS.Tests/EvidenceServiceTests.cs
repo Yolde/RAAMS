@@ -129,6 +129,10 @@ public class EvidenceServiceTests
         Assert.Equal(f.Action.Id, result.ActionId);
         Assert.Null(result.AssessmentId);
         Assert.Equal("file", result.FileName);
+        Assert.Single((await f.Service.ListAsync(f.Action.Id, 1, 20)).Items);
+
+        f.As(f.Other, "SuperAdmin");
+        Assert.Empty((await f.Service.ListAsync(f.Action.Id, 1, 20)).Items);
     }
 
     [Fact]
