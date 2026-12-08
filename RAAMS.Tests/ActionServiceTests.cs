@@ -62,7 +62,7 @@ public class ActionServiceTests
     }
 
     [Fact]
-    public async Task UpdateProtectsAssignmentAndDateAndEnforcesOpenAndSegregation()
+    public async Task UpdateEnforcesFieldPermissionsAndOpenStatus()
     {
         await using var f = new Fixture();
         await f.SeedAsync();
