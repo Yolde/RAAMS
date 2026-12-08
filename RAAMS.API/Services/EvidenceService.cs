@@ -52,7 +52,7 @@ public class EvidenceService(
     {
         if (currentUser.UserId is not Guid subject)
             return Guid.Empty;
-        return await db.Users.AsNoTracking().Where(user => user.EntraObjectId == subject)
+        return await db.Users.IgnoreQueryFilters().AsNoTracking().Where(user => user.EntraObjectId == subject)
             .Select(user => user.Id).SingleOrDefaultAsync(ct);
     }
 
