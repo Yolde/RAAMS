@@ -130,7 +130,6 @@ public static class TestSeeder
         Workflow("GRA", "Assessment", "Planned", "Deferred", edit: true);
         Workflow("GRA", "Assessment", "Planned", "Cancelled", edit: true);
         Workflow("LeadAuditor", "Assessment", "Planned", "Cancelled", edit: true);
-        Workflow("GRA", "Assessment", "Completed", "Reopened", reopen: true);
 
         User User(string name, string email)
         {
