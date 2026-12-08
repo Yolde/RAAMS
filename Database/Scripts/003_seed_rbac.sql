@@ -79,6 +79,46 @@ BEGIN TRY
         VALUES (source.RoleId, source.EntityType, source.CurrentStatus, source.TargetStatus,
                 source.CanView, source.CanEdit, source.CanApprove, source.CanReopen, source.CanDelete);
 
+    -- Field matrix columns follow AP, AU, LA, AC, GRA, RE, GM/SP in the governing document.
+    -- E=editable; V=visible; L=limited; N=no access. The current boolean schema
+    -- represents L as visible/non-editable. Role-specific limited interactions
+    -- that are explicitly described (notably AP/AU ActionTaken) are encoded as E.
+    DECLARE @FieldMatrix TABLE (
+        EntityType NVARCHAR(100) NOT NULL,
+        FieldName NVARCHAR(128) NOT NULL,
+        AP NCHAR(1) NOT NULL, AU NCHAR(1) NOT NULL, LA NCHAR(1) NOT NULL,
+        AC NCHAR(1) NOT NULL, GRA NCHAR(1) NOT NULL, RE NCHAR(1) NOT NULL,
+        GM_SP NCHAR(1) NOT NULL,
+        PRIMARY KEY (EntityType, FieldName)
+    );
+    INSERT INTO @FieldMatrix (EntityType, FieldName, AP, AU, LA, AC, GRA, RE, GM_SP)
+    VALUES
+        (N'Assessment', N'ReferenceNumber', N'N', N'N', N'E', N'L', N'L', N'L', N'L'),
+        (N'Assessment', N'Name', N'N', N'E', N'E', N'L', N'N', N'L', N'L'),
+        (N'Assessment', N'Scope', N'N', N'E', N'E', N'L', N'N', N'L', N'L'),
+        (N'Assessment', N'Function', N'N', N'E', N'L', N'E', N'L', N'N', N'L'),
+        (N'Assessment', N'LineOfDefence', N'N', N'E', N'L', N'E', N'L', N'N', N'L'),
+        (N'Assessment', N'Quarter', N'N', N'E', N'E', N'E', N'L', N'N', N'N'),
+        (N'Assessment', N'Year', N'N', N'E', N'E', N'E', N'L', N'N', N'N'),
+        (N'Assessment', N'LeadAuditorId', N'N', N'L', N'L', N'E', N'L', N'L', N'N'),
+        (N'Assessment', N'CoordinatorId', N'N', N'N', N'L', N'L', N'E', N'L', N'L'),
+        (N'Assessment', N'Status', N'N', N'E', N'E', N'E', N'L', N'N', N'L'),
+        (N'Assessment', N'CompletionDate', N'N', N'N', N'L', N'L', N'E', N'L', N'L'),
+        (N'Assessment', N'CancellationReason', N'N', N'E', N'E', N'E', N'L', N'N', N'N'),
+        (N'Action', N'ReferenceNumber', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
+        (N'Action', N'ActionPartyId', N'L', N'L', N'N', N'E', N'L', N'L', N'L'),
+        (N'Action', N'AuditeeId', N'L', N'L', N'N', N'E', N'L', N'L', N'L'),
+        (N'Action', N'ActionDescription', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
+        (N'Action', N'ActionRequired', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
+        (N'Action', N'Reportable', N'L', N'L', N'E', N'L', N'N', N'L', N'L'),
+        (N'Action', N'TargetDate', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
+        (N'Action', N'ActionTaken', N'E', N'E', N'N', N'E', N'E', N'L', N'N'),
+        (N'Action', N'Status', N'L', N'E', N'E', N'E', N'N', N'L', N'L'),
+        (N'Action', N'DateClosed', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
+        (N'Action', N'PreviousTargetDate', N'L', N'L', N'N', N'L', N'L', N'L', N'L'),
+        (N'Action', N'Aging', N'L', N'L', N'N', N'L', N'L', N'L', N'L'),
+        (N'Action', N'NumberOfTargetDateChanges', N'L', N'L', N'N', N'L', N'L', N'L', N'L');
+
     DECLARE @FieldRules TABLE (
         RoleName NVARCHAR(100) NOT NULL,
         EntityType NVARCHAR(100) NOT NULL,
@@ -87,56 +127,29 @@ BEGIN TRY
         CanEdit BIT NOT NULL,
         PRIMARY KEY (RoleName, EntityType, FieldName)
     );
-
     INSERT INTO @FieldRules (RoleName, EntityType, FieldName, CanView, CanEdit)
-    VALUES
-        (N'GRA', N'Action', N'TargetDate', 1, 1),
-        (N'LeadAuditor', N'Action', N'TargetDate', 1, 0),
-        (N'AssuranceCoordinator', N'Action', N'TargetDate', 1, 0),
-        (N'ActionParty', N'Action', N'TargetDate', 0, 0),
-        (N'Auditee', N'Action', N'TargetDate', 1, 0),
-        (N'Reviewer', N'Action', N'TargetDate', 1, 0),
-        (N'GRA', N'Action', N'ActionTaken', 1, 1),
-        (N'ActionParty', N'Action', N'ActionTaken', 1, 1),
-        (N'Auditee', N'Action', N'ActionTaken', 1, 1),
-        (N'AssuranceCoordinator', N'Action', N'ActionTaken', 1, 0),
-        (N'Reviewer', N'Action', N'ActionTaken', 1, 0),
-        (N'Sponsor', N'Action', N'ActionTaken', 0, 0),
-        (N'GRA', N'Action', N'Status', 1, 1),
-        (N'ActionParty', N'Action', N'Status', 1, 0),
-        (N'Auditee', N'Action', N'Status', 1, 0),
-        (N'Reviewer', N'Action', N'Status', 1, 0),
-        (N'GRA', N'User', N'Role', 1, 1),
-        (N'SuperAdmin', N'User', N'Role', 1, 1);
-
-    -- The eight named seed roles are the scope of "everyone else" and "others".
-    INSERT INTO @FieldRules (RoleName, EntityType, FieldName, CanView, CanEdit)
-    SELECT role.Name, N'Action', field.FieldName, 1,
-           CASE WHEN role.Name = N'GRA' THEN 1 ELSE 0 END
-    FROM @Roles AS role
-    CROSS JOIN (VALUES (N'ActionPartyId'), (N'AuditeeId'), (N'ReferenceNumber')) AS field (FieldName);
-
-    INSERT INTO @FieldRules (RoleName, EntityType, FieldName, CanView, CanEdit)
-    SELECT Name, N'Action', N'EffectivenessRating',
-           CASE WHEN Name IN (N'GRA', N'Reviewer') THEN 1 ELSE 0 END,
-           CASE WHEN Name IN (N'GRA', N'Reviewer') THEN 1 ELSE 0 END
-    FROM @Roles;
-
-    INSERT INTO @FieldRules (RoleName, EntityType, FieldName, CanView, CanEdit)
-    SELECT role.Name, N'User', field.FieldName, 1,
-           CASE WHEN role.Name = N'GRA' THEN 1 ELSE 0 END
-    FROM @Roles AS role
-    CROSS JOIN (VALUES (N'Function'), (N'Department')) AS field (FieldName);
+    SELECT roleAccess.RoleName, matrix.EntityType, matrix.FieldName,
+           CASE WHEN roleAccess.AccessCode IN (N'E', N'V', N'L') THEN 1 ELSE 0 END,
+           CASE WHEN roleAccess.AccessCode = N'E' THEN 1 ELSE 0 END
+    FROM @FieldMatrix AS matrix
+    CROSS APPLY (VALUES
+        (N'ActionParty', matrix.AP), (N'Auditee', matrix.AU),
+        (N'LeadAuditor', matrix.LA), (N'AssuranceCoordinator', matrix.AC),
+        (N'GRA', matrix.GRA), (N'Reviewer', matrix.RE), (N'Sponsor', matrix.GM_SP)
+    ) AS roleAccess (RoleName, AccessCode);
 
     MERGE dbo.FieldPermissions WITH (HOLDLOCK) AS target
     USING (
-        SELECT role.Id AS RoleId, wr.EntityType, wr.FieldName, wr.CanView, wr.CanEdit
-        FROM @FieldRules AS wr
-        INNER JOIN dbo.Roles AS role ON role.Name = wr.RoleName
+        SELECT role.Id AS RoleId, rule.EntityType, rule.FieldName, rule.CanView, rule.CanEdit
+        FROM @FieldRules AS rule
+        INNER JOIN dbo.Roles AS role ON role.Name = rule.RoleName
     ) AS source
     ON target.RoleId = source.RoleId
        AND target.EntityType = source.EntityType
        AND target.FieldName = source.FieldName
+    WHEN MATCHED THEN UPDATE SET
+        CanView = source.CanView,
+        CanEdit = source.CanEdit
     WHEN NOT MATCHED BY TARGET THEN
         INSERT (RoleId, EntityType, FieldName, CanView, CanEdit)
         VALUES (source.RoleId, source.EntityType, source.FieldName, source.CanView, source.CanEdit);
