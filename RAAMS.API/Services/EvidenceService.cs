@@ -68,10 +68,12 @@ public class EvidenceService(
                              !action.Finding.Assessment.IsDeleted);
         var visibleActionIds = recordSecurity.ApplyActionFilter(actionQuery, roles, userId)
             .Select(action => action.Id);
-        var assessmentQuery = db.Assessments.IgnoreQueryFilters().AsNoTracking()
-            .Where(assessment => !assessment.IsDeleted);
-        var visibleAssessmentIds = recordSecurity.ApplyAssessmentFilter(assessmentQuery, roles, userId)
-            .Select(assessment => assessment.Id);
+        var visibleAssessmentIds = HasRole(roles, "Auditee")
+            ? recordSecurity.ApplyAssessmentFilter(
+                    db.Assessments.IgnoreQueryFilters().AsNoTracking().Where(assessment => !assessment.IsDeleted),
+                    roles, userId)
+                .Select(assessment => assessment.Id)
+            : Enumerable.Empty<Guid>().AsQueryable();
 
         return activeEvidence.Where(item =>
             (item.ActionId.HasValue && visibleActionIds.Contains(item.ActionId.Value)) ||
