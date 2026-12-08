@@ -56,7 +56,7 @@ public class EscalationEmailTests
         Assert.Equal("Only Auditee or GRA can upload escalation emails", (await Assert.ThrowsAsync<ForbiddenException>(
             () => f.Service.UploadEscalationEmailAsync(f.Assessment.Id, dto, new MemoryStream([1])))).Message);
         f.As("Auditee");
-        Assert.Equal("Assessment not found", (await Assert.ThrowsAsync<ArgumentException>(
+        Assert.Equal("Assessment not found or not visible to the current user.", (await Assert.ThrowsAsync<ArgumentException>(
             () => f.Service.UploadEscalationEmailAsync(Guid.NewGuid(), dto, new MemoryStream([1])))).Message);
 
         Assert.Contains("only required", (await Assert.ThrowsAsync<WorkflowViolationException>(
@@ -89,6 +89,7 @@ public class EscalationEmailTests
             () => f.Service.UploadEscalationEmailAsync(f.Assessment.Id, Fixture.Dto(), new MemoryStream([1])))).Message);
         f.Finding.IsDeleted = true;
         await f.Db.SaveChangesAsync();
+        f.As("GRA");
         Assert.Contains("only required", (await Assert.ThrowsAsync<WorkflowViolationException>(
             () => f.Service.UploadEscalationEmailAsync(f.Assessment.Id, Fixture.Dto(), new MemoryStream([1])))).Message);
     }
@@ -106,6 +107,7 @@ public class EscalationEmailTests
         await f.Db.SaveChangesAsync();
         f.User.IsDeleted = true;
         await f.Db.SaveChangesAsync();
+        f.As("GRA");
         var emails = await f.Service.ListEscalationEmailsAsync(f.Assessment.Id);
         Assert.Equal(new[] { "new", "old" }, emails.Select(e => e.FileName));
         Assert.All(emails, email =>
@@ -117,7 +119,7 @@ public class EscalationEmailTests
         Assert.Empty(await f.Service.ListEscalationEmailsAsync(Guid.NewGuid()));
         f.Assessment.IsDeleted = true;
         await f.Db.SaveChangesAsync();
-        Assert.Equal(2, (await f.Service.ListEscalationEmailsAsync(f.Assessment.Id)).Count);
+        Assert.Empty(await f.Service.ListEscalationEmailsAsync(f.Assessment.Id));
     }
 
     [Fact]
