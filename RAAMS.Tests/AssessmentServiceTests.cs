@@ -6,7 +6,9 @@ using RAAMS.Application.Assessments;
 using RAAMS.Application.Auditing;
 using RAAMS.Application.Authorization;
 using RAAMS.Application.Services;
+using RAAMS.Domain.Entities.Actions;
 using RAAMS.Domain.Entities.Assessments;
+using RAAMS.Domain.Entities.Findings;
 using RAAMS.Domain.Entities.Users;
 using RAAMS.Domain.Enums;
 using RAAMS.Infrastructure.Auditing;
@@ -87,6 +89,51 @@ public class AssessmentServiceTests
         });
         Assert.Equal("NotRated", defaultOpinion.Opinion);
         Assert.NotNull(await service.GetByIdAsync(created.Id));
+    }
+
+    [Fact]
+    public async Task AuditeeSeesOnlyTheirAssignedActionsInsideAssessmentDetails()
+    {
+        var auditeeId = Guid.NewGuid();
+        var otherId = Guid.NewGuid();
+        var current = Current(auditeeId, ["Auditee"]);
+        await using var db = NewDb(NewOptions(), current);
+        db.Users.AddRange(
+            User(auditeeId, Guid.NewGuid(), "Auditee"),
+            User(otherId, Guid.NewGuid(), "Other"));
+
+        var assessment = Assessment("RA-2026-Q1-0001", otherId, "Assigned assessment");
+        assessment.CoordinatorId = otherId;
+        var finding = new Finding
+        {
+            Id = Guid.NewGuid(), Assessment = assessment, ReferenceNumber = "F-1",
+            Description = "Finding", RootCause = "Cause", Recommendation = "Recommendation",
+            Severity = FindingSeverity.High
+        };
+        var assigned = new ActionEntity
+        {
+            Id = Guid.NewGuid(), Finding = finding, ReferenceNumber = "A-1",
+            ActionDescription = "Assigned", ActionRequired = "Do this",
+            ActionPartyId = otherId, AuditeeId = auditeeId,
+            TargetDate = DateOnly.FromDateTime(DateTime.UtcNow), Status = ActionStatus.Open
+        };
+        var unassigned = new ActionEntity
+        {
+            Id = Guid.NewGuid(), Finding = finding, ReferenceNumber = "A-2",
+            ActionDescription = "Other", ActionRequired = "Do that",
+            ActionPartyId = otherId, AuditeeId = otherId,
+            TargetDate = DateOnly.FromDateTime(DateTime.UtcNow), Status = ActionStatus.Open
+        };
+        finding.Actions.Add(assigned);
+        finding.Actions.Add(unassigned);
+        assessment.Findings.Add(finding);
+        db.Assessments.Add(assessment);
+        await db.SaveChangesAsync();
+
+        var dto = await Service(db, current).GetByIdAsync(assessment.Id);
+
+        var action = Assert.Single(Assert.Single(Assert.IsType<AssessmentDto>(dto).Findings).Actions);
+        Assert.Equal(assigned.Id, action.Id);
     }
 
     [Fact]
