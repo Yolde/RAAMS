@@ -100,11 +100,11 @@ public class EvidenceServiceTests
         var dto = f.Create();
         dto.ActionId = null;
         var error = await Assert.ThrowsAsync<ArgumentException>(() => f.Service.CreateAsync(dto));
-        Assert.Equal("Evidence must reference either an Action or an Assessment", error.Message);
+        Assert.Equal("Evidence must reference exactly one Action or Assessment", error.Message);
         dto.AssessmentId = f.Action.Finding.Assessment.Id;
         await Assert.ThrowsAsync<ForbiddenException>(() => f.Service.CreateAsync(dto));
         dto.ActionId = f.Action.Id;
-        await Assert.ThrowsAsync<ForbiddenException>(() => f.Service.CreateAsync(dto));
+        await Assert.ThrowsAsync<ArgumentException>(() => f.Service.CreateAsync(dto));
         f.Db.Evidence.Add(new EvidenceItem
         {
             Id = Guid.NewGuid(), AssessmentId = dto.AssessmentId, UploadedById = f.User.Id,
