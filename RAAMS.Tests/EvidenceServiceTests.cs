@@ -130,9 +130,13 @@ public class EvidenceServiceTests
         Assert.Null(result.AssessmentId);
         Assert.Equal("file", result.FileName);
         Assert.Single((await f.Service.ListAsync(f.Action.Id, 1, 20)).Items);
+        f.Db.EvidenceContents.Add(new EvidenceContent { EvidenceId = result.Id, Data = [1, 2, 3] });
+        await f.Db.SaveChangesAsync();
+        Assert.Equal(new byte[] { 1, 2, 3 }, (await f.Service.GetFileContentAsync(result.Id))!.Data);
 
         f.As(f.Other, "SuperAdmin");
         Assert.Empty((await f.Service.ListAsync(f.Action.Id, 1, 20)).Items);
+        Assert.Null(await f.Service.GetFileContentAsync(result.Id));
     }
 
     [Fact]
