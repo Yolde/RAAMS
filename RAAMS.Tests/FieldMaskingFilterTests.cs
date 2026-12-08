@@ -205,7 +205,11 @@ public class FieldMaskingFilterTests
         };
         var finding = new FindingDto
         {
+            AssessmentId = Guid.NewGuid(),
+            AssessmentName = "Restricted assessment name",
             Description = "Finding description",
+            RootCause = "Finding note root cause",
+            Recommendation = "Finding note recommendation",
             Severity = "High",
             Actions = [action]
         };
@@ -219,7 +223,11 @@ public class FieldMaskingFilterTests
             new ObjectResult(assessment), permission.Object);
 
         Assert.Null(assessment.Name);
+        Assert.Equal(Guid.Empty, finding.AssessmentId);
+        Assert.Null(finding.AssessmentName);
         Assert.Null(finding.Description);
+        Assert.Null(finding.RootCause);
+        Assert.Null(finding.Recommendation);
         Assert.Null(finding.Severity);
         Assert.Null(action.TargetDate);
         Assert.Null(action.ActionTaken);
