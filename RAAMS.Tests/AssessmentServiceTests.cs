@@ -148,6 +148,30 @@ public class AssessmentServiceTests
         Assert.NotNull(completed.CompletionDate);
     }
 
+    [Fact]
+    public async Task AssuranceCoordinatorCanUpdateStatusForAssignedAssessment()
+    {
+        var userId = Guid.NewGuid();
+        var current = Current(userId, ["AssuranceCoordinator"]);
+        await using var db = NewDb(NewOptions(), current);
+        db.Users.Add(User(userId, Guid.NewGuid(), "Coordinator"));
+        var assessment = Assessment("RA-2026-Q1-0001", Guid.NewGuid(), "Coordinated assessment");
+        assessment.CoordinatorId = userId;
+        db.Assessments.Add(assessment);
+        await db.SaveChangesAsync();
+
+        var workflow = new Mock<IWorkflowAuthorizationService>();
+        workflow.Setup(s => s.CanTransitionAsync("Assessment", "Planned", "Started", WorkflowOperation.Edit,
+                It.Is<IEnumerable<string>>(roles => roles.Contains("AssuranceCoordinator")),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WorkflowTransitionResult(true));
+        var service = Service(db, current, workflow.Object);
+
+        var updated = await service.ChangeStatusAsync(assessment.Id,
+            new ChangeAssessmentStatusDto { TargetStatus = "Started" });
+        Assert.Equal("Started", updated.Status);
+    }
+
     private static AssessmentService Service(
         RaamsDbContext db, ICurrentUserService current,
         IWorkflowAuthorizationService? workflow = null,
