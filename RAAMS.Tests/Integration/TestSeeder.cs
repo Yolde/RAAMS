@@ -135,11 +135,12 @@ public static class TestSeeder
         foreach (var (from, to) in new[] { ("Planned", "Started"), ("Started", "DraftReport"), ("DraftReport", "Completed") })
         {
             Workflow("LeadAuditor", "Assessment", from, to, edit: true);
-            Workflow("GRA", "Assessment", from, to, edit: true);
+            Workflow("AssuranceCoordinator", "Assessment", from, to, edit: true);
         }
-        Workflow("GRA", "Assessment", "Planned", "Deferred", edit: true);
-        Workflow("GRA", "Assessment", "Planned", "Cancelled", edit: true);
+        Workflow("LeadAuditor", "Assessment", "Planned", "Deferred", edit: true);
         Workflow("LeadAuditor", "Assessment", "Planned", "Cancelled", edit: true);
+        Workflow("AssuranceCoordinator", "Assessment", "Planned", "Deferred", edit: true);
+        Workflow("AssuranceCoordinator", "Assessment", "Planned", "Cancelled", edit: true);
 
         User User(string name, string email)
         {
