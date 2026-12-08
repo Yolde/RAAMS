@@ -203,23 +203,24 @@ public class FieldMaskingFilterTests
             ActionTaken = "completed",
             Status = "Open"
         };
+        var finding = new FindingDto
+        {
+            Description = "Finding description",
+            Severity = "High",
+            Actions = [action]
+        };
         var assessment = new AssessmentDto
         {
             Name = "Restricted assessment",
-            Findings =
-            [
-                new FindingDto
-                {
-                    Description = "Finding description",
-                    Actions = [action]
-                }
-            ]
+            Findings = [finding]
         };
 
         await RunAsync<AssessmentsController>(nameof(AssessmentsController.GetById),
             new ObjectResult(assessment), permission.Object);
 
         Assert.Null(assessment.Name);
+        Assert.Null(finding.Description);
+        Assert.Null(finding.Severity);
         Assert.Null(action.TargetDate);
         Assert.Null(action.ActionTaken);
         Assert.Null(action.Status);
