@@ -100,6 +100,7 @@ BEGIN TRY
     );
     INSERT INTO @FieldMatrix (EntityType, FieldName, AP, AU, LA, AC, GRA, RE, GM_SP)
     VALUES
+        (N'Assessment', N'AssessmentId', N'N', N'N', N'E', N'L', N'L', N'L', N'L'),
         (N'Assessment', N'ReferenceNumber', N'N', N'N', N'E', N'L', N'L', N'L', N'L'),
         (N'Assessment', N'Name', N'N', N'E', N'E', N'L', N'N', N'L', N'L'),
         (N'Assessment', N'Scope', N'N', N'E', N'E', N'L', N'N', N'L', N'L'),
@@ -113,6 +114,14 @@ BEGIN TRY
         (N'Assessment', N'CompletionDate', N'N', N'N', N'L', N'L', N'E', N'L', N'L'),
         (N'Assessment', N'CancellationReason', N'N', N'E', N'E', N'E', N'L', N'N', N'N'),
         (N'Assessment', N'Opinion', N'N', N'N', N'E', N'L', N'L', N'L', N'L'),
+        (N'Action', N'AssessmentId', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
+        (N'Action', N'AssessmentName', N'L', N'L', N'N', N'L', N'L', N'L', N'L'),
+        (N'Action', N'GMId', N'L', N'L', N'N', N'E', N'L', N'L', N'L'),
+        (N'Action', N'AssuranceCoordinatorId', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
+        (N'Action', N'LineOfDefence', N'L', N'L', N'N', N'L', N'L', N'L', N'L'),
+        (N'Action', N'Severity', N'L', N'L', N'E', N'L', N'N', N'L', N'L'),
+        (N'Action', N'FindingShortDescription', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
+        (N'Action', N'FindingNote', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
         (N'Action', N'ReferenceNumber', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
         (N'Action', N'ActionPartyId', N'L', N'L', N'N', N'E', N'L', N'L', N'L'),
         (N'Action', N'AuditeeId', N'L', N'L', N'N', N'E', N'L', N'L', N'L'),
