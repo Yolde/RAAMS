@@ -425,7 +425,7 @@ public class AssessmentService(
                      ?? throw new ForbiddenException("Assessment not found or not visible to the current user.");
         var currentStatus = entity.Status.ToString();
         var result = await workflowAuthorization.CanTransitionAsync(
-            "Assessment", currentStatus, dto.TargetStatus, currentUser.Roles, ct);
+            "Assessment", currentStatus, dto.TargetStatus, WorkflowOperation.Edit, currentUser.Roles, ct);
         if (!result.Allowed)
             throw new WorkflowViolationException(result.Reason ?? "Transition not permitted");
 
