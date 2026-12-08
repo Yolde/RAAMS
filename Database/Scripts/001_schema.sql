@@ -3,7 +3,8 @@
 
     Run in the target database. Timestamps are UTC unless supplied explicitly.
     This bootstrap script creates missing objects; it is not a migration and
-    does not reconcile existing table definitions or remove existing grants.
+    does not reconcile existing table definitions. The RBAC seed is additive
+    except for the explicit legacy-grant revocations documented in its seed block.
     Applications must update ModifiedDate when modifying a row. Unique keys
     remain reserved by soft-deleted records.
 
@@ -12,9 +13,10 @@
     Connections modifying Actions must use SQL Server's required SET options
     for filtered indexes, including QUOTED_IDENTIFIER ON and ANSI_NULLS ON.
 
-    The seed matrix is a proposed baseline, not an authorization policy
-    approved for production. Review it before enabling access. Permissions
-    are additive: reruns do not revoke locally managed role assignments.
+    Role and permission seeds are derived from the governing TeamMate
+    responsibility matrix. Review deployment-specific assignments before
+    enabling access; only the explicitly listed conflicting legacy grants
+    are revoked on rerun.
 */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
