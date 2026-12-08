@@ -58,7 +58,7 @@ public class ReviewServiceTests
         Assert.Equal(comments, history.Reason);
         Assert.Equal(dto.ReviewedAt, history.ChangedAt);
         f.Workflow.Verify(w => w.CanTransitionAsync("Action", "Closed", "Reopened", WorkflowOperation.Reopen,
-            It.Is<IEnumerable<string>>()(r => r.SequenceEqual(new[] { "Reviewer" })), It.IsAny<CancellationToken>()), Times.Once);
+            It.Is<IEnumerable<string>>(r => r.SequenceEqual(new[] { "Reviewer" })), It.IsAny<CancellationToken>()), Times.Once);
         f.Audit.Verify(a => a.SetReason("Effectiveness review: Ineffective — action reopened"), Times.Once);
     }
 
@@ -158,11 +158,12 @@ public class ReviewServiceTests
             Current.SetupGet(u => u.UserId).Returns(Reviewer.EntraObjectId);
             Current.SetupGet(u => u.Roles).Returns(new[] { "Reviewer" });
             Workflow.Setup(w => w.CanTransitionAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(),
-                It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>())).ReturnsAsync(new WorkflowTransitionResult(true));
+                It.IsAny<WorkflowOperation>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WorkflowTransitionResult(true));
             var options = new DbContextOptionsBuilder<RaamsDbContext>()
                 .UseInMemoryDatabase(Guid.NewGuid().ToString(), o => o.EnableNullChecks(false)).Options;
             Db = new RaamsDbContext(options, Current.Object, Audit.Object, NullLogger<AuditSaveChangesInterceptor>.Instance);
-            Service = new ReviewService(Db, Workflow.Object, Current.Object, Audit.Object, NullLogger<ReviewService>.Instance);
+            Service = new ReviewService(Db, new RecordSecurityService(), Workflow.Object, Current.Object, Audit.Object, NullLogger<ReviewService>.Instance);
             Action = new ActionEntity
             {
                 Id = Guid.NewGuid(), ReferenceNumber = "ACTION", ActionDescription = "D", ActionRequired = "R",
