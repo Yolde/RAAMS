@@ -5,7 +5,7 @@ namespace RAAMS.Application.Assessments;
 
 public class AssessmentDto
 {
-    [MaskableProperty("AssessmentId")]
+    // Internal RAAMS key used to address assessment API resources; not the TeamMate business Assessment ID.
     public Guid Id { get; set; }
     [MaskableProperty("ReferenceNumber")]
     public string ReferenceNumber { get; set; } = null!;
