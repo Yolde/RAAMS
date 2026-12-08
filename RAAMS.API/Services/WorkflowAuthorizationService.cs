@@ -10,7 +10,7 @@ public class WorkflowAuthorizationService(
     ILogger<WorkflowAuthorizationService> logger) : IWorkflowAuthorizationService
 {
     public async Task<WorkflowTransitionResult> CanTransitionAsync(
-        string entityType, string currentStatus, string targetStatus,
+        string entityType, string currentStatus, string targetStatus, WorkflowOperation operation,
         IEnumerable<string> userRoles, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(entityType);
@@ -35,12 +35,11 @@ public class WorkflowAuthorizationService(
             })
             .ToListAsync(ct);
 
-        var requiredPermission = RequiredPermissionFor(targetStatus);
-        var allowed = permissions.Any(permission => requiredPermission switch
+        var allowed = permissions.Any(permission => operation switch
         {
-            WorkflowPermissionKind.Edit => permission.CanEdit,
-            WorkflowPermissionKind.Approve => permission.CanApprove,
-            WorkflowPermissionKind.Reopen => permission.CanReopen,
+            WorkflowOperation.Edit => permission.CanEdit,
+            WorkflowOperation.Approve => permission.CanApprove,
+            WorkflowOperation.Reopen => permission.CanReopen,
             _ => false
         });
         if (allowed)
@@ -48,7 +47,7 @@ public class WorkflowAuthorizationService(
 
         var reason = permissions.Count == 0
             ? "No workflow permission defined for this transition"
-            : $"The transition requires the {requiredPermission} permission";
+            : $"The transition requires the {operation} permission";
         logger.LogInformation("Workflow transition denied for {EntityType}: {CurrentStatus} to {TargetStatus}. {Reason}",
             entityType, currentStatus, targetStatus, reason);
         return new WorkflowTransitionResult(false, reason);
@@ -90,13 +89,4 @@ public class WorkflowAuthorizationService(
             .ToArray();
     }
 
-    private static WorkflowPermissionKind RequiredPermissionFor(string targetStatus) =>
-        targetStatus.Equals("Reopened", StringComparison.OrdinalIgnoreCase)
-            ? WorkflowPermissionKind.Reopen
-            : targetStatus.Equals("Approved", StringComparison.OrdinalIgnoreCase) ||
-              targetStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase)
-                ? WorkflowPermissionKind.Approve
-                : WorkflowPermissionKind.Edit;
-
-    private enum WorkflowPermissionKind { Edit, Approve, Reopen }
 }
