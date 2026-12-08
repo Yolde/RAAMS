@@ -5,6 +5,7 @@ namespace RAAMS.Application.Assessments;
 
 public class AssessmentDto
 {
+    [MaskableProperty("AssessmentId")]
     public Guid Id { get; set; }
     [MaskableProperty("ReferenceNumber")]
     public string ReferenceNumber { get; set; } = null!;
