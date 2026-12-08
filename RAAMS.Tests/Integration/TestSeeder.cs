@@ -80,6 +80,7 @@ public static class TestSeeder
             (Entity: "Assessment", Field: "Status", AP: "N", AU: "E", LA: "E", AC: "E", GRA: "L", Reviewer: "N", Sponsor: "L"),
             (Entity: "Assessment", Field: "CompletionDate", AP: "N", AU: "N", LA: "L", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
             (Entity: "Assessment", Field: "CancellationReason", AP: "N", AU: "E", LA: "E", AC: "E", GRA: "L", Reviewer: "N", Sponsor: "N"),
+            (Entity: "Assessment", Field: "Opinion", AP: "N", AU: "N", LA: "E", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
             (Entity: "Action", Field: "ReferenceNumber", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
             (Entity: "Action", Field: "ActionPartyId", AP: "L", AU: "L", LA: "N", AC: "E", GRA: "L", Reviewer: "L", Sponsor: "L"),
             (Entity: "Action", Field: "AuditeeId", AP: "L", AU: "L", LA: "N", AC: "E", GRA: "L", Reviewer: "L", Sponsor: "L"),
@@ -89,7 +90,7 @@ public static class TestSeeder
             (Entity: "Action", Field: "TargetDate", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
             (Entity: "Action", Field: "ActionTaken", AP: "E", AU: "E", LA: "N", AC: "E", GRA: "E", Reviewer: "L", Sponsor: "N"),
             (Entity: "Action", Field: "Status", AP: "L", AU: "E", LA: "E", AC: "E", GRA: "N", Reviewer: "L", Sponsor: "L"),
-            (Entity: "Action", Field: "DateClosed", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "ClosedDate", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
             (Entity: "Action", Field: "PreviousTargetDate", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
             (Entity: "Action", Field: "Aging", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
             (Entity: "Action", Field: "NumberOfTargetDateChanges", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L")
