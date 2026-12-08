@@ -430,6 +430,16 @@ BEGIN TRY
     -- These permissions are coarse capabilities, not record-level access.
     -- Applications must also enforce assignment, delegation, workflow and
     -- field-level authorization; no workflow/field grants are seeded here.
+    -- Revoke legacy grants that conflict with the TeamMate responsibility matrix.
+    DELETE rp
+    FROM dbo.RolePermissions AS rp
+    INNER JOIN dbo.Roles AS role ON role.Id = rp.RoleId
+    INNER JOIN dbo.Permissions AS permission ON permission.Id = rp.PermissionId
+    WHERE (role.Name = N'LeadAuditor' AND permission.Name IN
+              (N'Assessment.Create', N'Assessment.Submit'))
+       OR (role.Name = N'AssuranceCoordinator' AND permission.Name IN
+              (N'Assessment.Create', N'Finding.Create', N'Finding.Edit', N'Action.Create'));
+
     ;WITH GrantNames AS (
         SELECT v.RoleName, v.PermissionName
         FROM (VALUES
@@ -479,16 +489,6 @@ BEGIN TRY
             N'Review.Create', N'Reporting.View', N'Administration.Users', N'Administration.Security'
         )
     )
-    -- Revoke legacy grants that conflict with the TeamMate responsibility matrix.
-    DELETE rp
-    FROM dbo.RolePermissions AS rp
-    INNER JOIN dbo.Roles AS role ON role.Id = rp.RoleId
-    INNER JOIN dbo.Permissions AS permission ON permission.Id = rp.PermissionId
-    WHERE (role.Name = N'LeadAuditor' AND permission.Name IN
-              (N'Assessment.Create', N'Assessment.Submit'))
-       OR (role.Name = N'AssuranceCoordinator' AND permission.Name IN
-              (N'Assessment.Create', N'Finding.Create', N'Finding.Edit', N'Action.Create'));
-
     MERGE dbo.RolePermissions WITH (HOLDLOCK) AS target
     USING (
         SELECT r.Id AS RoleId, p.Id AS PermissionId
