@@ -244,13 +244,12 @@ public class ActionService(
         if (userId == Guid.Empty)
             throw new ForbiddenException("A registered user is required to change action status.");
         var action = await GetWritableAsync(id, roles, userId, ct);
-        var gra = HasRole(roles, "GRA");
         var permitted = target switch
         {
-            ActionStatus.Submitted => gra || (HasRole(roles, "ActionParty") && action.ActionPartyId == userId),
-            ActionStatus.Approved or ActionStatus.Open => gra || (HasRole(roles, "Auditee") && action.AuditeeId == userId),
-            ActionStatus.Reopened => gra || HasRole(roles, "Reviewer"),
-            ActionStatus.Closed => gra || (HasRole(roles, "Auditee") && action.AuditeeId == userId),
+            ActionStatus.Submitted => HasRole(roles, "ActionParty") && action.ActionPartyId == userId,
+            ActionStatus.Approved or ActionStatus.Open => HasRole(roles, "Auditee") && action.AuditeeId == userId,
+            ActionStatus.Reopened => HasRole(roles, "GRA") || HasRole(roles, "Reviewer"),
+            ActionStatus.Closed => HasRole(roles, "Auditee") && action.AuditeeId == userId,
             _ => false
         };
         if (!permitted)
