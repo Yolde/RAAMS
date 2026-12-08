@@ -68,7 +68,7 @@ public class AssessmentServiceTests
             leadAuditorService.CreateAsync(dto));
         Assert.Equal("RA-2026-Q2-0001", created.ReferenceNumber);
         Assert.Equal("LOD2", created.LineOfDefence);
-        Assert.Equal("Satisfactory", created.Opinion);
+        Assert.Equal("NotRated", created.Opinion);
         Assert.Equal(nameof(AssessmentStatus.Planned), created.Status);
         Assert.Equal(userId, created.LeadAuditorId);
         Assert.NotEqual(Guid.Empty, created.Id);
