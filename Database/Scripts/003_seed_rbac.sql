@@ -59,18 +59,7 @@ BEGIN TRY
         (N'GRA', N'Assessment', N'DraftReport', N'Completed', 1, 1, 0, 0, 0),
         (N'GRA', N'Assessment', N'Planned', N'Deferred', 1, 1, 0, 0, 0),
         (N'GRA', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0),
-        (N'LeadAuditor', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0),
-        (N'GRA', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0);
-
-    -- GRA samples and reopens closed actions; the TeamMate matrix does not give GRA
-    -- the Auditee's approval/final-closure operation. Remove the legacy seeded grant.
-    DELETE permission
-    FROM dbo.WorkflowPermissions AS permission
-    INNER JOIN dbo.Roles AS role ON role.Id = permission.RoleId
-    WHERE role.Name = N'GRA'
-      AND permission.EntityType = N'Action'
-      AND permission.CurrentStatus = N'Approved'
-      AND permission.TargetStatus = N'Closed';
+        (N'LeadAuditor', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0);
 
     -- The listed Assessment/Action transitions are the complete seeded workflow policy.
     -- Clear prior seeded or manually added transitions for these entities so stale grants
