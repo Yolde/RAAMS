@@ -48,12 +48,13 @@ public static class TestSeeder
         Grant("GRA", names);
         Grant("SuperAdmin", names);
         Grant("ActionParty", ["Action.View", "Action.Edit", "Action.Submit", "Evidence.Upload", "Evidence.View", "Finding.View"]);
-        Grant("Auditee", ["Assessment.View", "Finding.View", "Action.Approve", "Action.View", "Evidence.View", "Evidence.Upload"]);
+        Grant("Auditee", ["Assessment.View", "Finding.View", "Action.Approve", "Action.Close", "Action.Edit",
+            "Action.View", "Evidence.View", "Evidence.Upload"]);
         Grant("Reviewer", ["Assessment.View", "Finding.View", "Action.View", "Action.Reopen", "Evidence.View", "Review.Create"]);
-        Grant("LeadAuditor", ["Assessment.View", "Assessment.Create", "Assessment.Edit", "Assessment.Submit",
+        Grant("LeadAuditor", ["Assessment.View", "Assessment.Edit",
             "Finding.View", "Finding.Create", "Finding.Edit", "Action.View", "Action.Create", "Evidence.View", "Reporting.View"]);
-        Grant("AssuranceCoordinator", ["Assessment.View", "Assessment.Create", "Assessment.Edit", "Finding.View",
-            "Finding.Create", "Finding.Edit", "Action.View", "Action.Create", "Evidence.View", "Reporting.View"]);
+        Grant("AssuranceCoordinator", ["Assessment.View", "Assessment.Edit", "Finding.View",
+            "Action.View", "Action.Edit", "Evidence.View", "Evidence.Upload", "Reporting.View"]);
         Grant("Sponsor", ["Assessment.View", "Finding.View", "Action.View", "Reporting.View"]);
 
         void Field(string role, string entity, string field, bool view, bool edit) =>
