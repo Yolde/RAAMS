@@ -68,6 +68,7 @@ public static class TestSeeder
         // for AP/AU is editable because their role descriptions explicitly permit that operation.
         foreach (var rule in new[]
         {
+            (Entity: "Assessment", Field: "AssessmentId", AP: "N", AU: "N", LA: "E", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
             (Entity: "Assessment", Field: "ReferenceNumber", AP: "N", AU: "N", LA: "E", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
             (Entity: "Assessment", Field: "Name", AP: "N", AU: "E", LA: "E", AC: "L", GRA: "N", Reviewer: "L", Sponsor: "L"),
             (Entity: "Assessment", Field: "Scope", AP: "N", AU: "E", LA: "E", AC: "L", GRA: "N", Reviewer: "L", Sponsor: "L"),
@@ -81,6 +82,14 @@ public static class TestSeeder
             (Entity: "Assessment", Field: "CompletionDate", AP: "N", AU: "N", LA: "L", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
             (Entity: "Assessment", Field: "CancellationReason", AP: "N", AU: "E", LA: "E", AC: "E", GRA: "L", Reviewer: "N", Sponsor: "N"),
             (Entity: "Assessment", Field: "Opinion", AP: "N", AU: "N", LA: "E", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "AssessmentId", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "AssessmentName", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "GMId", AP: "L", AU: "L", LA: "N", AC: "E", GRA: "L", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "AssuranceCoordinatorId", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "LineOfDefence", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "L", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "Severity", AP: "L", AU: "L", LA: "E", AC: "L", GRA: "N", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "FindingShortDescription", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
+            (Entity: "Action", Field: "FindingNote", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
             (Entity: "Action", Field: "ReferenceNumber", AP: "L", AU: "L", LA: "N", AC: "L", GRA: "E", Reviewer: "L", Sponsor: "L"),
             (Entity: "Action", Field: "ActionPartyId", AP: "L", AU: "L", LA: "N", AC: "E", GRA: "L", Reviewer: "L", Sponsor: "L"),
             (Entity: "Action", Field: "AuditeeId", AP: "L", AU: "L", LA: "N", AC: "E", GRA: "L", Reviewer: "L", Sponsor: "L"),
