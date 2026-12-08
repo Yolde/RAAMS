@@ -38,7 +38,7 @@ public class WorkflowAuthorizationServiceTests
 
         Assert.Equal(new WorkflowTransitionResult(false, "No workflow permission defined for this transition"),
             await service.CanTransitionAsync("Action", "Open", "Unknown", ["Viewer"]));
-        Assert.Equal(new WorkflowTransitionResult(false, "User roles not authorized for this transition"),
+        Assert.Equal(new WorkflowTransitionResult(false, "The transition requires the Edit permission"),
             await service.CanTransitionAsync("Action", "Open", "Submitted", ["Viewer"]));
         Assert.True((await service.CanTransitionAsync("Action", "Open", "Submitted", ["Viewer", "Editor"])).Allowed);
         Assert.False((await service.CanTransitionAsync("Action", "Open", "Submitted", ["Approver"])).Allowed);
