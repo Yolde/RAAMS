@@ -159,8 +159,22 @@ BEGIN TRY
         (N'GRA', matrix.GRA), (N'Reviewer', matrix.RE), (N'Sponsor', matrix.GM_SP)
     ) AS roleAccess (RoleName, AccessCode);
 
-    -- Remove a legacy policy field that is not part of the TeamMate action matrix.
-    DELETE FROM dbo.FieldPermissions WHERE EntityType = N'Action' AND FieldName = N'EffectivenessRating';
+    -- Remove stale Assessment/Action field grants outside the complete TeamMate matrix,
+    -- including any legacy SuperAdmin business-field grants.
+    DELETE permission
+    FROM dbo.FieldPermissions AS permission
+    INNER JOIN dbo.Roles AS role ON role.Id = permission.RoleId
+    WHERE permission.EntityType IN (N'Assessment', N'Action')
+      AND role.Name IN (N'ActionParty', N'Auditee', N'LeadAuditor', N'AssuranceCoordinator',
+                        N'GRA', N'Reviewer', N'Sponsor', N'SuperAdmin')
+      AND NOT EXISTS
+      (
+          SELECT 1
+          FROM @FieldRules AS rule
+          WHERE rule.RoleName = role.Name
+            AND rule.EntityType = permission.EntityType
+            AND rule.FieldName = permission.FieldName
+      );
 
     MERGE dbo.FieldPermissions WITH (HOLDLOCK) AS target
     USING (
