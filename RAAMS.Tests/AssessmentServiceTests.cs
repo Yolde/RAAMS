@@ -122,8 +122,12 @@ public class AssessmentServiceTests
     {
         var audit = Mock.Of<IAuditContext>();
         var workflowService = workflow ?? Mock.Of<IWorkflowAuthorizationService>();
-        return new AssessmentService(db, new RecordSecurityService(), workflowService, current,
-            audit, NullLogger<AssessmentService>.Instance);
+        var fieldPermissions = new Mock<IFieldPermissionService>();
+        fieldPermissions.Setup(p => p.GetAsync(It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FieldPermissionResult(true, true));
+        return new AssessmentService(db, new RecordSecurityService(), workflowService, fieldPermissions.Object,
+            current, audit, NullLogger<AssessmentService>.Instance);
     }
 
     private static ICurrentUserService Current(Guid id, IEnumerable<string> roles)
