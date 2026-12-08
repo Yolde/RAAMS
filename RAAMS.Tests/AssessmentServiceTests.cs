@@ -98,7 +98,7 @@ public class AssessmentServiceTests
         await db.SaveChangesAsync();
 
         var deniedWorkflow = new Mock<IWorkflowAuthorizationService>();
-        deniedWorkflow.Setup(s => s.CanTransitionAsync("Assessment", "Planned", "Started",
+        deniedWorkflow.Setup(s => s.CanTransitionAsync("Assessment", "Planned", "Started", WorkflowOperation.Edit,
                 It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new WorkflowTransitionResult(false, "not allowed"));
         var deniedService = Service(db, current, deniedWorkflow.Object);
@@ -106,7 +106,7 @@ public class AssessmentServiceTests
             deniedService.ChangeStatusAsync(assessment.Id, new ChangeAssessmentStatusDto { TargetStatus = "Started" }));
 
         var allowedWorkflow = new Mock<IWorkflowAuthorizationService>();
-        allowedWorkflow.Setup(s => s.CanTransitionAsync("Assessment", "Planned", "Completed",
+        allowedWorkflow.Setup(s => s.CanTransitionAsync("Assessment", "Planned", "Completed", WorkflowOperation.Edit,
                 It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new WorkflowTransitionResult(true));
         var allowedService = Service(db, current, allowedWorkflow.Object);
