@@ -62,7 +62,18 @@ public class FindingService(
         if (!tracked)
             query = query.AsNoTracking();
         var ids = VisibleAssessmentIds(roles, userId);
-        return query.Where(finding => ids.Contains(finding.AssessmentId));
+        query = query.Where(finding => ids.Contains(finding.AssessmentId));
+
+        if (!HasRole(roles, "GRA") && !HasRole(roles, "LeadAuditor") &&
+            !HasRole(roles, "AssuranceCoordinator") && !HasRole(roles, "Sponsor"))
+        {
+            var auditee = HasRole(roles, "Auditee");
+            var actionParty = HasRole(roles, "ActionParty");
+            query = query.Where(finding => finding.Actions.Any(action => !action.IsDeleted &&
+                ((auditee && action.AuditeeId == userId) ||
+                 (actionParty && action.ActionPartyId == userId))));
+        }
+        return query;
     }
 
     private static void RequireWriter(string[] roles)
