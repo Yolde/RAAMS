@@ -273,6 +273,7 @@ public class AssessmentService(
                 (HasRole(roles, "ActionParty") && action.ActionPartyId == userId))
                 .ToList();
         }
+        assessment.Findings = assessment.Findings.Where(finding => finding.Actions.Count > 0).ToList();
         return assessment;
     }
 
