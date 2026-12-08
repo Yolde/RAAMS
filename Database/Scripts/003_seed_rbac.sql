@@ -88,6 +88,9 @@ BEGIN TRY
                 source.CanView, source.CanEdit, source.CanApprove, source.CanReopen, source.CanDelete);
 
     -- Field matrix columns follow AP, AU, LA, AC, GRA, RE, GM/SP in the governing document.
+    -- Some policy names (for example GMId and target-date change counters) are not yet
+    -- represented as persisted RAAMS properties; retaining them here preserves traceability
+    -- but does not by itself create a corresponding API field or workflow.
     -- E=editable; V=visible; L=limited; N=no access. The current boolean schema
     -- represents L as visible/non-editable. Role-specific limited interactions
     -- that are explicitly described (notably AP/AU ActionTaken) are encoded as E.
