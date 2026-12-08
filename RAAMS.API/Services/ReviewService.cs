@@ -80,7 +80,7 @@ public class ReviewService(
         var now = DateTime.UtcNow;
         if (outcome == ReviewOutcome.Ineffective)
         {
-            var transition = await workflowAuth.CanTransitionAsync("Action", "Closed", "Reopened", roles, ct);
+            var transition = await workflowAuth.CanTransitionAsync("Action", "Closed", "Reopened", WorkflowOperation.Reopen, roles, ct);
             if (!transition.Allowed)
                 throw new WorkflowViolationException(transition.Reason ?? "Transition not permitted");
             action.Status = ActionStatus.Reopened;
