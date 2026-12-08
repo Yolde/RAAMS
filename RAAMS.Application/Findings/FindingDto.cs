@@ -8,7 +8,7 @@ public class FindingDto
     public Guid Id { get; set; }
     [MaskableProperty("AssessmentId", "Action")]
     public Guid AssessmentId { get; set; }
-    [MaskableProperty("Name", "Assessment")]
+    [MaskableProperty("AssessmentName", "Action")]
     public string AssessmentName { get; set; } = null!;
     public string ReferenceNumber { get; set; } = null!;
     [MaskableProperty("FindingShortDescription", "Action")]
