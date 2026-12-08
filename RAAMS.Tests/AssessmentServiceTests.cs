@@ -61,6 +61,9 @@ public class AssessmentServiceTests
             LeadAuditorId = userId, CoordinatorId = userId, LineOfDefence = "LOD2", Opinion = "Satisfactory"
         };
         var created = await service.CreateAsync(dto);
+        var leadAuditorService = Service(db, Current(userId, ["LeadAuditor"]));
+        await Assert.ThrowsAsync<RAAMS.Application.Common.Exceptions.ForbiddenException>(() =>
+            leadAuditorService.CreateAsync(dto));
         Assert.Equal("RA-2026-Q2-0001", created.ReferenceNumber);
         Assert.Equal("LOD2", created.LineOfDefence);
         Assert.Equal("Satisfactory", created.Opinion);
