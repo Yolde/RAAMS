@@ -68,16 +68,16 @@ public class EvidenceService(
                              !action.Finding.Assessment.IsDeleted);
         var visibleActionIds = recordSecurity.ApplyActionFilter(actionQuery, roles, userId)
             .Select(action => action.Id);
-        var visibleAssessmentIds = HasRole(roles, "Auditee")
-            ? recordSecurity.ApplyAssessmentFilter(
-                    db.Assessments.IgnoreQueryFilters().AsNoTracking().Where(assessment => !assessment.IsDeleted),
-                    roles, userId)
-                .Select(assessment => assessment.Id)
-            : Enumerable.Empty<Guid>().AsQueryable();
+        var assessmentQuery = db.Assessments.IgnoreQueryFilters().AsNoTracking()
+            .Where(assessment => !assessment.IsDeleted);
+        var visibleAssessmentIds = recordSecurity.ApplyAssessmentFilter(assessmentQuery, roles, userId)
+            .Select(assessment => assessment.Id);
+        var canViewAssessmentEvidence = HasRole(roles, "Auditee");
 
         return activeEvidence.Where(item =>
             (item.ActionId.HasValue && visibleActionIds.Contains(item.ActionId.Value)) ||
-            (item.AssessmentId.HasValue && visibleAssessmentIds.Contains(item.AssessmentId.Value)));
+            (canViewAssessmentEvidence && item.AssessmentId.HasValue &&
+             visibleAssessmentIds.Contains(item.AssessmentId.Value)));
     }
 
     public async Task<PaginatedResult<EvidenceDto>> ListAsync(Guid? actionId, int page, int pageSize, CancellationToken ct = default)
