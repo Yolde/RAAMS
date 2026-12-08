@@ -70,7 +70,7 @@ public class EscalationSqlIntegrationTests
             await evidence.CreateAsync(new CreateEvidenceDto { AssessmentId = assessment.Id,
                 FileName = "earlier", ContentType = "text/plain", SizeBytes = 1 });
             current.SetupGet(u => u.Roles).Returns(["Auditee"]);
-            var service = new AssessmentService(db, new RecordSecurityService(), Mock.Of<IWorkflowAuthorizationService>(),
+            var service = new AssessmentService(db, new RecordSecurityService(), Mock.Of<IWorkflowAuthorizationService>(), Mock.Of<IFieldPermissionService>(),
                 current.Object, audit, NullLogger<AssessmentService>.Instance);
             byte[] contents = [1, 2, 3, 4];
             var result = await service.UploadEscalationEmailAsync(assessment.Id,
@@ -117,7 +117,7 @@ public class EscalationSqlIntegrationTests
                 await using var uploadDb = new RaamsDbContext(options, current.Object, uploadAudit,
                     NullLogger<AuditSaveChangesInterceptor>.Instance);
                 var uploadService = new AssessmentService(uploadDb, new RecordSecurityService(),
-                    Mock.Of<IWorkflowAuthorizationService>(), current.Object, uploadAudit,
+                    Mock.Of<IWorkflowAuthorizationService>(), Mock.Of<IFieldPermissionService>(), current.Object, uploadAudit,
                     NullLogger<AssessmentService>.Instance);
                 await uploadService.UploadEscalationEmailAsync(assessment.Id,
                     new UploadEscalationEmailDto { FileName = fileName, ContentType = "message/rfc822", SizeBytes = 1 },
