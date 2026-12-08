@@ -253,7 +253,10 @@ public class ActionService(
         };
         if (!validSource)
             throw new WorkflowViolationException($"Cannot {operation} an action with status {from}.");
-        var result = await workflowAuth.CanTransitionAsync("Action", from.ToString(), workflowTarget, roles, ct);
+        var result = await workflowAuth.CanTransitionAsync("Action", from.ToString(), workflowTarget,
+            target == ActionStatus.Reopened ? WorkflowOperation.Reopen :
+            target is ActionStatus.Approved or ActionStatus.Open or ActionStatus.Closed
+                ? WorkflowOperation.Approve : WorkflowOperation.Edit, roles, ct);
         if (!result.Allowed)
             throw new WorkflowViolationException(result.Reason ?? "Transition not permitted");
 
