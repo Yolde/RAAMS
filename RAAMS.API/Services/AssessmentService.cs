@@ -258,6 +258,24 @@ public class AssessmentService(
             db.Assessments.Where(assessment => !assessment.IsDeleted),
             currentUser.Roles, userId);
 
+    private AssessmentDto FilterNestedActions(AssessmentDto assessment, Guid userId)
+    {
+        var roles = currentUser.Roles.ToArray();
+        if (HasRole(roles, "GRA") || HasRole(roles, "LeadAuditor") ||
+            HasRole(roles, "AssuranceCoordinator") ||
+            (HasRole(roles, "Sponsor") && assessment.LineOfDefence == LineOfDefence.LOD2.ToString()))
+            return assessment;
+
+        foreach (var finding in assessment.Findings)
+        {
+            finding.Actions = finding.Actions.Where(action =>
+                (HasRole(roles, "Auditee") && action.AuditeeId == userId) ||
+                (HasRole(roles, "ActionParty") && action.ActionPartyId == userId))
+                .ToList();
+        }
+        return assessment;
+    }
+
     public async Task<PaginatedResult<AssessmentDto>> ListAsync(AssessmentFilterDto filter, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(filter);
@@ -292,7 +310,8 @@ public class AssessmentService(
                 .Include(a => a.Findings).ThenInclude(f => f.Actions).ThenInclude(a => a.Auditee)
                 .AsSplitQuery()
                 .ToListAsync(ct);
-            var mapped = entities.Select(MapToDto).ToList();
+            var mapped = entities.Select(MapToDto)
+                .Select(item => FilterNestedActions(item, userId)).ToList();
             return new PaginatedResult<AssessmentDto>(mapped, totalCount, filter.Page, filter.PageSize);
         }
 
@@ -303,6 +322,7 @@ public class AssessmentService(
             .AsSplitQuery()
             .Select(AssessmentProjection)
             .ToListAsync(ct);
+        items = items.Select(item => FilterNestedActions(item, userId)).ToList();
 
         return new PaginatedResult<AssessmentDto>(items, totalCount, filter.Page, filter.PageSize);
     }
@@ -321,14 +341,15 @@ public class AssessmentService(
                 .Include(a => a.Findings).ThenInclude(f => f.Actions).ThenInclude(a => a.Auditee)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(ct);
-            return entity is null ? null : MapToDto(entity);
+            return entity is null ? null : FilterNestedActions(MapToDto(entity), userId);
         }
 
-        return await VisibleAssessments(userId)
+        var result = await VisibleAssessments(userId)
             .Where(assessment => assessment.Id == id)
             .AsSplitQuery()
             .Select(AssessmentProjection)
             .SingleOrDefaultAsync(ct);
+        return result is null ? null : FilterNestedActions(result, userId);
     }
 
     private static AssessmentDto MapToDto(Assessment assessment) => new()
