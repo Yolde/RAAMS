@@ -79,9 +79,8 @@ public class ActionServiceTests
         f.As(f.Lead, "LeadAuditor");
         update = f.Update(f.Overdue);
         update.Reportable = "CEO";
-        Assert.Equal(Reportable.CEO, f.Overdue.Reportable == Reportable.CEO
-            ? f.Overdue.Reportable
-            : (await f.Service.UpdateAsync(f.Overdue.Id, update)).Reportable == "CEO" ? Reportable.CEO : Reportable.NonCEO);
+        var reportableUpdated = await f.Service.UpdateAsync(f.Overdue.Id, update);
+        Assert.Equal("CEO", reportableUpdated.Reportable);
 
         f.As(f.Other, "AssuranceCoordinator");
         update = f.Update(f.Overdue);
