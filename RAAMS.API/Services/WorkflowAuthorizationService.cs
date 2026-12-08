@@ -19,10 +19,10 @@ public class WorkflowAuthorizationService(
         ArgumentNullException.ThrowIfNull(userRoles);
         ct.ThrowIfCancellationRequested();
 
-        var roles = userRoles.ToArray();
-        if (roles.Any(role => string.Equals(role, "GRA", StringComparison.OrdinalIgnoreCase) ||
-                              string.Equals(role, "SuperAdmin", StringComparison.OrdinalIgnoreCase)))
-            return new WorkflowTransitionResult(true);
+        var roles = userRoles
+            .Where(role => !string.IsNullOrWhiteSpace(role))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
         var permissions = await dbContext.WorkflowPermissions.AsNoTracking()
             .Where(permission => permission.EntityType == entityType &&
@@ -31,17 +31,24 @@ public class WorkflowAuthorizationService(
                                  roles.Contains(permission.Role.Name))
             .Select(permission => new
             {
-                permission.CanEdit, permission.CanApprove, permission.CanReopen, permission.CanDelete
+                permission.CanEdit, permission.CanApprove, permission.CanReopen
             })
             .ToListAsync(ct);
 
-        if (permissions.Any(permission => permission.CanEdit || permission.CanApprove ||
-                                          permission.CanReopen || permission.CanDelete))
+        var requiredPermission = RequiredPermissionFor(targetStatus);
+        var allowed = permissions.Any(permission => requiredPermission switch
+        {
+            WorkflowPermissionKind.Edit => permission.CanEdit,
+            WorkflowPermissionKind.Approve => permission.CanApprove,
+            WorkflowPermissionKind.Reopen => permission.CanReopen,
+            _ => false
+        });
+        if (allowed)
             return new WorkflowTransitionResult(true);
 
         var reason = permissions.Count == 0
             ? "No workflow permission defined for this transition"
-            : "User roles not authorized for this transition";
+            : $"The transition requires the {requiredPermission} permission";
         logger.LogInformation("Workflow transition denied for {EntityType}: {CurrentStatus} to {TargetStatus}. {Reason}",
             entityType, currentStatus, targetStatus, reason);
         return new WorkflowTransitionResult(false, reason);
@@ -56,15 +63,41 @@ public class WorkflowAuthorizationService(
         ArgumentNullException.ThrowIfNull(userRoles);
         ct.ThrowIfCancellationRequested();
 
-        var roles = userRoles.ToArray();
-        return await dbContext.WorkflowPermissions.AsNoTracking()
+        var roles = userRoles
+            .Where(role => !string.IsNullOrWhiteSpace(role))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var permissions = await dbContext.WorkflowPermissions.AsNoTracking()
             .Where(permission => permission.EntityType == entityType &&
                                  permission.CurrentStatus == currentStatus &&
-                                 roles.Contains(permission.Role.Name) &&
-                                 (permission.CanEdit || permission.CanApprove ||
-                                  permission.CanReopen || permission.CanDelete))
+                                 roles.Contains(permission.Role.Name))
+            .Select(permission => new
+            {
+                permission.TargetStatus, permission.CanEdit, permission.CanApprove, permission.CanReopen
+            })
+            .ToListAsync(ct);
+
+        return permissions
+            .Where(permission => RequiredPermissionFor(permission.TargetStatus) switch
+            {
+                WorkflowPermissionKind.Edit => permission.CanEdit,
+                WorkflowPermissionKind.Approve => permission.CanApprove,
+                WorkflowPermissionKind.Reopen => permission.CanReopen,
+                _ => false
+            })
             .Select(permission => permission.TargetStatus)
             .Distinct()
-            .ToListAsync(ct);
+            .ToArray();
     }
+
+    private static WorkflowPermissionKind RequiredPermissionFor(string targetStatus) =>
+        targetStatus.Equals("Reopened", StringComparison.OrdinalIgnoreCase)
+            ? WorkflowPermissionKind.Reopen
+            : targetStatus.Equals("Approved", StringComparison.OrdinalIgnoreCase) ||
+              targetStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase) ||
+              targetStatus.Equals("Closed", StringComparison.OrdinalIgnoreCase)
+                ? WorkflowPermissionKind.Approve
+                : WorkflowPermissionKind.Edit;
+
+    private enum WorkflowPermissionKind { Edit, Approve, Reopen }
 }
