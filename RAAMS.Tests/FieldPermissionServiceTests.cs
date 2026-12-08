@@ -40,7 +40,7 @@ public class FieldPermissionServiceTests
     }
 
     [Fact]
-    public async Task AdminRolesBypassDatabaseAndOtherKeysDoNotCollide()
+    public async Task AdminRolesRequireExplicitRulesAndOtherKeysDoNotCollide()
     {
         var options = new DbContextOptionsBuilder<RaamsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -55,8 +55,8 @@ public class FieldPermissionServiceTests
         using var cache = new MemoryCache(Options.Create(new MemoryCacheOptions()));
         var service = new FieldPermissionService(db, cache, NullLogger<FieldPermissionService>.Instance);
 
-        Assert.Equal(new FieldPermissionResult(true, true), await service.GetAsync("Action", "Status", ["gra"]));
-        Assert.Equal(new FieldPermissionResult(true, true), await service.GetAsync("Action", "Status", ["SuperAdmin"]));
+        Assert.Equal(new FieldPermissionResult(false, false), await service.GetAsync("Action", "Status", ["GRA"]));
+        Assert.Equal(new FieldPermissionResult(false, false), await service.GetAsync("Action", "Status", ["SuperAdmin"]));
         Assert.Equal(new FieldPermissionResult(true, false), await service.GetAsync("Action", "Status", ["A|B"]));
         Assert.Equal(new FieldPermissionResult(false, false), await service.GetAsync("Action", "Status", ["A", "B"]));
         Assert.Equal(new FieldPermissionResult(false, false), await service.GetAsync("User", "Status", ["A|B"]));
