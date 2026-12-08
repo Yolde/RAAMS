@@ -76,25 +76,12 @@ public class WorkflowAuthorizationService(
             })
             .ToListAsync(ct);
 
+        // This method only suggests possible targets. The caller must still invoke
+        // CanTransitionAsync with the explicit business operation before changing state.
         return permissions
-            .Where(permission => RequiredPermissionFor(permission.TargetStatus) switch
-            {
-                WorkflowOperation.Edit => permission.CanEdit,
-                WorkflowOperation.Approve => permission.CanApprove,
-                WorkflowOperation.Reopen => permission.CanReopen,
-                _ => false
-            })
+            .Where(permission => permission.CanEdit || permission.CanApprove || permission.CanReopen)
             .Select(permission => permission.TargetStatus)
             .Distinct()
             .ToArray();
     }
-
-    private static WorkflowOperation RequiredPermissionFor(string targetStatus) =>
-        targetStatus.Equals("Reopened", StringComparison.OrdinalIgnoreCase)
-            ? WorkflowOperation.Reopen
-            : targetStatus.Equals("Approved", StringComparison.OrdinalIgnoreCase) ||
-              targetStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase) ||
-              targetStatus.Equals("Closed", StringComparison.OrdinalIgnoreCase)
-                ? WorkflowOperation.Approve
-                : WorkflowOperation.Edit;
 }
