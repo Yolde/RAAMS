@@ -30,14 +30,6 @@ public class FieldPermissionService(
             .OrderBy(role => role, StringComparer.Ordinal)
             .ToArray();
 
-        if (roles.Any(role => string.Equals(role, "GRA", StringComparison.OrdinalIgnoreCase) ||
-                              string.Equals(role, "SuperAdmin", StringComparison.OrdinalIgnoreCase)))
-        {
-            var adminResult = new FieldPermissionResult(true, true);
-            LogResult(entityType, fieldName, adminResult);
-            return adminResult;
-        }
-
         var key = new CacheKey(entityType, fieldName, JsonSerializer.Serialize(roles));
         if (cache.TryGetValue(key, out FieldPermissionResult? cached) && cached is not null)
         {
