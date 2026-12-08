@@ -11,6 +11,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using RAAMS.API.Filters;
 using RAAMS.Application.Actions;
+using RAAMS.Application.Assessments;
+using RAAMS.Application.Findings;
 using RAAMS.Application.Authorization;
 using RAAMS.Application.Authorization.Attributes;
 using RAAMS.Application.Common;
@@ -185,6 +187,46 @@ public class FieldMaskingFilterTests
             Assert.Null(dto.Status);
             Assert.Null(dto.ActionTaken);
         }
+    }
+
+    [Fact]
+    public async Task MasksAssessmentFieldsAndNestedActionFieldsWithTheirOwnEntityRules()
+    {
+        var permission = new Mock<IFieldPermissionService>();
+        permission.Setup(p => p.GetAsync(It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FieldPermissionResult(false, false));
+
+        var action = new ActionDto
+        {
+            TargetDate = new DateOnly(2027, 1, 1),
+            ActionTaken = "completed",
+            Status = "Open"
+        };
+        var assessment = new AssessmentDto
+        {
+            Name = "Restricted assessment",
+            Findings =
+            [
+                new FindingDto
+                {
+                    Description = "Finding description",
+                    Actions = [action]
+                }
+            ]
+        };
+
+        await RunAsync<AssessmentsController>(nameof(AssessmentsController.GetById),
+            new ObjectResult(assessment), permission.Object);
+
+        Assert.Null(assessment.Name);
+        Assert.Null(action.TargetDate);
+        Assert.Null(action.ActionTaken);
+        Assert.Null(action.Status);
+        permission.Verify(p => p.GetAsync("Assessment", "Name",
+            It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()), Times.Once);
+        permission.Verify(p => p.GetAsync("Action", "TargetDate",
+            It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private static async Task RunAsync<TController>(
