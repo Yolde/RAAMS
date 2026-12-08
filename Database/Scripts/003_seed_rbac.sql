@@ -3,7 +3,7 @@ Optional reset for an intentional full reseed; this removes all existing rules:
 DELETE FROM dbo.WorkflowPermissions;
 DELETE FROM dbo.FieldPermissions;
 
-This seed inserts missing rules only. Existing rules are not changed or revoked.
+This seed reconciles the TeamMate workflow and field matrix rows it owns. Existing unrelated role grants are retained.
 Action.Rejected and Assessment.Reopened are not yet members of the corresponding
 domain enums; the application must support them before those transitions can run.
 EffectivenessRating and User.Role are policy field names, not columns in 001_schema.
@@ -105,6 +105,7 @@ BEGIN TRY
         (N'Assessment', N'Status', N'N', N'E', N'E', N'E', N'L', N'N', N'L'),
         (N'Assessment', N'CompletionDate', N'N', N'N', N'L', N'L', N'E', N'L', N'L'),
         (N'Assessment', N'CancellationReason', N'N', N'E', N'E', N'E', N'L', N'N', N'N'),
+        (N'Assessment', N'Opinion', N'N', N'N', N'E', N'L', N'L', N'L', N'L'),
         (N'Action', N'ReferenceNumber', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
         (N'Action', N'ActionPartyId', N'L', N'L', N'N', N'E', N'L', N'L', N'L'),
         (N'Action', N'AuditeeId', N'L', N'L', N'N', N'E', N'L', N'L', N'L'),
@@ -114,7 +115,7 @@ BEGIN TRY
         (N'Action', N'TargetDate', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
         (N'Action', N'ActionTaken', N'E', N'E', N'N', N'E', N'E', N'L', N'N'),
         (N'Action', N'Status', N'L', N'E', N'E', N'E', N'N', N'L', N'L'),
-        (N'Action', N'DateClosed', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
+        (N'Action', N'ClosedDate', N'L', N'L', N'N', N'L', N'E', N'L', N'L'),
         (N'Action', N'PreviousTargetDate', N'L', N'L', N'N', N'L', N'L', N'L', N'L'),
         (N'Action', N'Aging', N'L', N'L', N'N', N'L', N'L', N'L', N'L'),
         (N'Action', N'NumberOfTargetDateChanges', N'L', N'L', N'N', N'L', N'L', N'L', N'L');
@@ -137,6 +138,9 @@ BEGIN TRY
         (N'LeadAuditor', matrix.LA), (N'AssuranceCoordinator', matrix.AC),
         (N'GRA', matrix.GRA), (N'Reviewer', matrix.RE), (N'Sponsor', matrix.GM_SP)
     ) AS roleAccess (RoleName, AccessCode);
+
+    -- Remove a legacy policy field that is not part of the TeamMate action matrix.
+    DELETE FROM dbo.FieldPermissions WHERE EntityType = N'Action' AND FieldName = N'EffectivenessRating';
 
     MERGE dbo.FieldPermissions WITH (HOLDLOCK) AS target
     USING (
