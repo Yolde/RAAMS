@@ -434,7 +434,8 @@ public class AssessmentService(
             Quarter = dto.Quarter,
             Year = dto.Year,
             LineOfDefence = Enum.Parse<LineOfDefence>(dto.LineOfDefence),
-            Opinion = dto.Opinion is null ? AssessmentOpinion.NotRated : Enum.Parse<AssessmentOpinion>(dto.Opinion),
+            // Opinion is set by the Lead Auditor after assessment work; GRA registration starts as NotRated.
+            Opinion = AssessmentOpinion.NotRated,
             LeadAuditorId = dto.LeadAuditorId,
             CoordinatorId = dto.CoordinatorId,
             Status = AssessmentStatus.Planned,
