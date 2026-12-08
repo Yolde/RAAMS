@@ -82,6 +82,12 @@ public class ActionServiceTests
         var reportableUpdated = await f.Service.UpdateAsync(f.Overdue.Id, update);
         Assert.Equal("CEO", reportableUpdated.Reportable);
 
+        f.As(f.Auditee, "Auditee");
+        update = f.Update(f.Overdue);
+        update.ActionTaken = "Auditee updated action taken";
+        var actionTakenUpdated = await f.Service.UpdateAsync(f.Overdue.Id, update);
+        Assert.Equal("Auditee updated action taken", actionTakenUpdated.ActionTaken);
+
         await Assert.ThrowsAsync<WorkflowViolationException>(() => f.Service.UpdateAsync(f.Today.Id, f.Update(f.Today)));
 
         f.As(f.Lead, "GRA");
