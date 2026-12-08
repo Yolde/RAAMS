@@ -51,7 +51,7 @@ public class EvidenceController(IEvidenceService evidence, ILogger<EvidenceContr
             return CreatedAtAction(nameof(GetById), new { id = item.Id }, item);
         }
         catch (ArgumentException ex) when (ex.Message is "Action not found" or "Assessment not found" or
-                                            "Evidence must reference either an Action or an Assessment")
+                                            "Evidence must reference exactly one Action or Assessment")
         {
             logger.LogInformation("Evidence creation failed: {Message}", ex.Message);
             return BadRequest(new { error = ex.Message });
