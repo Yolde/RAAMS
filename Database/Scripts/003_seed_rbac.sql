@@ -52,14 +52,15 @@ BEGIN TRY
         (N'GRA', N'Action', N'Closed', N'Reopened', 1, 0, 0, 1, 0),
         (N'ActionParty', N'Action', N'Reopened', N'Submitted', 1, 1, 0, 0, 0),
         (N'LeadAuditor', N'Assessment', N'Planned', N'Started', 1, 1, 0, 0, 0),
-        (N'GRA', N'Assessment', N'Planned', N'Started', 1, 1, 0, 0, 0),
+        (N'AssuranceCoordinator', N'Assessment', N'Planned', N'Started', 1, 1, 0, 0, 0),
         (N'LeadAuditor', N'Assessment', N'Started', N'DraftReport', 1, 1, 0, 0, 0),
-        (N'GRA', N'Assessment', N'Started', N'DraftReport', 1, 1, 0, 0, 0),
+        (N'AssuranceCoordinator', N'Assessment', N'Started', N'DraftReport', 1, 1, 0, 0, 0),
         (N'LeadAuditor', N'Assessment', N'DraftReport', N'Completed', 1, 1, 0, 0, 0),
-        (N'GRA', N'Assessment', N'DraftReport', N'Completed', 1, 1, 0, 0, 0),
-        (N'GRA', N'Assessment', N'Planned', N'Deferred', 1, 1, 0, 0, 0),
-        (N'GRA', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0),
-        (N'LeadAuditor', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0);
+        (N'AssuranceCoordinator', N'Assessment', N'DraftReport', N'Completed', 1, 1, 0, 0, 0),
+        (N'LeadAuditor', N'Assessment', N'Planned', N'Deferred', 1, 1, 0, 0, 0),
+        (N'LeadAuditor', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0),
+        (N'AssuranceCoordinator', N'Assessment', N'Planned', N'Deferred', 1, 1, 0, 0, 0),
+        (N'AssuranceCoordinator', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0);
 
     -- The listed Assessment/Action transitions are the complete seeded workflow policy.
     -- Clear prior seeded or manually added transitions for these entities so stale grants
