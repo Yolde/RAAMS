@@ -41,6 +41,10 @@ public class EvidenceServiceTests
         Assert.Empty((await f.Service.ListAsync(Guid.NewGuid(), 1, 20)).Items);
         Assert.Null(await f.Service.GetByIdAsync(deleted.Id));
         Assert.NotNull(await f.Service.GetByIdAsync(old.Id));
+        f.As(f.Other, "SuperAdmin");
+        Assert.Empty((await f.Service.ListAsync(null, 1, 20)).Items);
+        f.As(f.User, "GRA");
+        Assert.Equal(2, (await f.Service.ListAsync(null, 1, 20)).TotalCount);
         await Assert.ThrowsAsync<ValidationException>(() => f.Service.ListAsync(null, 0, 20));
         await Assert.ThrowsAsync<ValidationException>(() => f.Service.ListAsync(null, int.MaxValue, 200));
     }
@@ -57,6 +61,9 @@ public class EvidenceServiceTests
         await Assert.ThrowsAsync<ForbiddenException>(() => f.Service.DeleteAsync(evidence.Id));
         Assert.False(evidence.IsDeleted);
         f.As(f.User, "ActionParty");
+        await Assert.ThrowsAsync<ForbiddenException>(() => f.Service.DeleteAsync(evidence.Id));
+        Assert.False(evidence.IsDeleted);
+        f.As(f.Other, "GRA");
         await f.Service.DeleteAsync(evidence.Id);
         Assert.True((await f.Db.Evidence.IgnoreQueryFilters().SingleAsync()).IsDeleted);
         Assert.Null(await f.Service.GetByIdAsync(evidence.Id));
@@ -64,7 +71,6 @@ public class EvidenceServiceTests
         var other = f.Item("other", 2, DateTime.UtcNow);
         f.Db.Evidence.Add(other);
         await f.Db.SaveChangesAsync();
-        f.As(f.Other, "GRA");
         await f.Service.DeleteAsync(other.Id);
         Assert.True(other.IsDeleted);
     }
@@ -105,9 +111,24 @@ public class EvidenceServiceTests
             FileName = "assessment", ContentType = "text/plain", SizeBytes = 1, Version = 1, UploadedAt = DateTime.UtcNow
         });
         await f.Db.SaveChangesAsync();
+        f.As(f.Other, "GRA");
         var result = Assert.Single((await f.Service.ListAsync(null, 1, 20)).Items);
         Assert.Null(result.ActionId);
         Assert.Equal(dto.AssessmentId, result.AssessmentId);
+    }
+
+    [Fact]
+    public async Task AssuranceCoordinatorCanUploadEvidenceForAnActionInTheirArea()
+    {
+        await using var f = new Fixture();
+        await f.SeedAsync();
+        f.As(f.Other, "AssuranceCoordinator");
+
+        var result = await f.Service.CreateAsync(f.Create());
+
+        Assert.Equal(f.Action.Id, result.ActionId);
+        Assert.Null(result.AssessmentId);
+        Assert.Equal("file", result.FileName);
     }
 
     [Fact]
@@ -139,7 +160,7 @@ public class EvidenceServiceTests
             var options = new DbContextOptionsBuilder<RaamsDbContext>()
                 .UseInMemoryDatabase(Guid.NewGuid().ToString(), o => o.EnableNullChecks(false)).Options;
             Db = new RaamsDbContext(options, Current.Object, Audit.Object, NullLogger<AuditSaveChangesInterceptor>.Instance);
-            Service = new EvidenceService(Db, Current.Object, Audit.Object, NullLogger<EvidenceService>.Instance);
+            Service = new EvidenceService(Db, new RecordSecurityService(), Current.Object, Audit.Object, NullLogger<EvidenceService>.Instance);
             Action = new ActionEntity
             {
                 Id = Guid.NewGuid(), ReferenceNumber = "ACTION", ActionDescription = "D", ActionRequired = "R",
