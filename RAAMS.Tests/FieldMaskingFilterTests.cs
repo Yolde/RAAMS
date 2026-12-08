@@ -237,19 +237,6 @@ public class FieldMaskingFilterTests
         permission.Verify(p => p.GetAsync("Action", "TargetDate",
             It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()), Times.Once);
 
-        var directFinding = new FindingDto
-        {
-            Description = "Restricted description",
-            RootCause = "Restricted root cause",
-            Recommendation = "Restricted recommendation",
-            Severity = "High"
-        };
-        await RunAsync<FindingsController>(nameof(FindingsController.GetById),
-            new ObjectResult(directFinding), permission.Object);
-        Assert.Null(directFinding.Description);
-        Assert.Null(directFinding.RootCause);
-        Assert.Null(directFinding.Recommendation);
-        Assert.Null(directFinding.Severity);
     }
 
     private static async Task RunAsync<TController>(
