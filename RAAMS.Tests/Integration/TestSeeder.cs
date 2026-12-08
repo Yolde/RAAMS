@@ -100,6 +100,7 @@ public static class TestSeeder
         Workflow("Auditee", "Action", "Submitted", "Approved", approve: true);
         Workflow("Auditee", "Action", "Submitted", "Rejected", approve: true);
         Workflow("GRA", "Action", "Approved", "Closed", edit: true);
+        Workflow("Auditee", "Action", "Approved", "Closed", approve: true);
         Workflow("Reviewer", "Action", "Closed", "Reopened", reopen: true);
         Workflow("GRA", "Action", "Closed", "Reopened", reopen: true);
         Workflow("ActionParty", "Action", "Reopened", "Submitted", edit: true);
