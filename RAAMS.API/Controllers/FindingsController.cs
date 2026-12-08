@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RAAMS.API.Authorization;
 using RAAMS.Application.Authorization;
-using RAAMS.Application.Authorization.Attributes;
 using RAAMS.Application.Common;
 using RAAMS.Application.Findings;
 
@@ -12,7 +11,6 @@ namespace RAAMS.API.Controllers;
 [Route("api/findings")]
 [Authorize]
 [RequireModule(Modules.Findings)]
-[Maskable("Action")]
 public class FindingsController(IFindingService findings) : ControllerBase
 {
     [HttpGet]
