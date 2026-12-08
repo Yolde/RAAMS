@@ -89,4 +89,12 @@ public class WorkflowAuthorizationService(
             .ToArray();
     }
 
+    private static WorkflowOperation RequiredPermissionFor(string targetStatus) =>
+        targetStatus.Equals("Reopened", StringComparison.OrdinalIgnoreCase)
+            ? WorkflowOperation.Reopen
+            : targetStatus.Equals("Approved", StringComparison.OrdinalIgnoreCase) ||
+              targetStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase) ||
+              targetStatus.Equals("Closed", StringComparison.OrdinalIgnoreCase)
+                ? WorkflowOperation.Approve
+                : WorkflowOperation.Edit;
 }
