@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using RAAMS.API.Authorization;
 using RAAMS.Application.Assessments;
 using RAAMS.Application.Authorization;
+using RAAMS.Application.Authorization.Attributes;
 using RAAMS.Application.Common;
 using RAAMS.Application.Common.Exceptions;
 
@@ -12,6 +13,7 @@ namespace RAAMS.API.Controllers;
 [Route("api/assessments")]
 [Authorize]
 [RequireModule(Modules.Assessments)]
+[Maskable("Assessment")]
 public class AssessmentsController(
     IAssessmentService assessments,
     ILogger<AssessmentsController> logger) : ControllerBase
