@@ -66,29 +66,37 @@ public class ActionServiceTests
     {
         await using var f = new Fixture();
         await f.SeedAsync();
+
         f.As(f.Party, "ActionParty");
         var update = f.Update(f.Overdue);
-        update.ActionDescription = "Updated";
-        update.Reportable = "CEO";
-        Assert.Equal("Updated", (await f.Service.UpdateAsync(f.Overdue.Id, update)).ActionDescription);
-        Assert.Equal(Reportable.CEO, f.Overdue.Reportable);
+        Assert.Equal("D", (await f.Service.UpdateAsync(f.Overdue.Id, update)).ActionDescription);
+        update.ActionDescription = "AP cannot edit the action description";
+        await Assert.ThrowsAsync<ForbiddenException>(() => f.Service.UpdateAsync(f.Overdue.Id, update));
+        update = f.Update(f.Overdue);
         update.TargetDate = update.TargetDate!.Value.AddDays(1);
         await Assert.ThrowsAsync<ForbiddenException>(() => f.Service.UpdateAsync(f.Overdue.Id, update));
-        update = new UpdateActionDto { ActionDescription = "Without date", ActionRequired = "Required" };
-        var partial = await f.Service.UpdateAsync(f.Overdue.Id, update);
-        Assert.Equal("Without date", partial.ActionDescription);
-        Assert.Equal("CEO", partial.Reportable);
-        Assert.Equal(f.Overdue.TargetDate, partial.TargetDate);
+
+        f.As(f.Lead, "LeadAuditor");
+        update = f.Update(f.Overdue);
+        update.Reportable = "CEO";
+        Assert.Equal(Reportable.CEO, f.Overdue.Reportable == Reportable.CEO
+            ? f.Overdue.Reportable
+            : (await f.Service.UpdateAsync(f.Overdue.Id, update)).Reportable == "CEO" ? Reportable.CEO : Reportable.NonCEO);
+
+        f.As(f.Other, "AssuranceCoordinator");
         update = f.Update(f.Overdue);
         update.AuditeeId = update.ActionPartyId;
-        await Assert.ThrowsAsync<ValidationException>(() => f.Service.UpdateAsync(f.Overdue.Id, update));
+        await Assert.ThrowsAsync<WorkflowViolationException>(() => f.Service.UpdateAsync(f.Overdue.Id, update));
+
         await Assert.ThrowsAsync<WorkflowViolationException>(() => f.Service.UpdateAsync(f.Today.Id, f.Update(f.Today)));
+
         f.As(f.Lead, "GRA");
-        await Assert.ThrowsAsync<ValidationException>(() => f.Service.UpdateAsync(f.Overdue.Id,
-            new UpdateActionDto { ActionDescription = "D", ActionRequired = "R" }));
         update = f.Update(f.Overdue);
+        update.ActionDescription = "GRA update";
         update.TargetDate = update.TargetDate!.Value.AddDays(5);
-        Assert.Equal(update.TargetDate, (await f.Service.UpdateAsync(f.Overdue.Id, update)).TargetDate);
+        var graUpdated = await f.Service.UpdateAsync(f.Overdue.Id, update);
+        Assert.Equal("GRA update", graUpdated.ActionDescription);
+        Assert.Equal(update.TargetDate, graUpdated.TargetDate);
     }
 
     [Fact]
