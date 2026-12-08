@@ -76,6 +76,7 @@ public class ReviewServiceTests
         f.Action.IsDeleted = true;
         f.Reviewer.IsDeleted = true;
         await f.Db.SaveChangesAsync();
+        f.Current.SetupGet(user => user.Roles).Returns(["GRA"]);
         var result = await f.Service.ListAsync(f.Action.Id, 1, 1);
         Assert.Equal(2, result.TotalCount);
         Assert.Equal(newer.Id, Assert.Single(result.Items).Id);
