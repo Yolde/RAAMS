@@ -62,6 +62,16 @@ BEGIN TRY
         (N'LeadAuditor', N'Assessment', N'Planned', N'Cancelled', 1, 1, 0, 0, 0),
         (N'GRA', N'Assessment', N'Completed', N'Reopened', 1, 0, 0, 1, 0);
 
+    -- GRA samples and reopens closed actions; the TeamMate matrix does not give GRA
+    -- the Auditee's approval/final-closure operation. Remove the legacy seeded grant.
+    DELETE permission
+    FROM dbo.WorkflowPermissions AS permission
+    INNER JOIN dbo.Roles AS role ON role.Id = permission.RoleId
+    WHERE role.Name = N'GRA'
+      AND permission.EntityType = N'Action'
+      AND permission.CurrentStatus = N'Approved'
+      AND permission.TargetStatus = N'Closed';
+
     MERGE dbo.WorkflowPermissions WITH (HOLDLOCK) AS target
     USING (
         SELECT role.Id AS RoleId, wr.EntityType, wr.CurrentStatus, wr.TargetStatus,
