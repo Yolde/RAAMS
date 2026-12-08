@@ -116,8 +116,8 @@ public class EvidenceService(
 public async Task<EvidenceDto> CreateAsync(CreateEvidenceDto dto, CancellationToken ct = default)
 {
     ArgumentNullException.ThrowIfNull(dto);
-    if (dto.ActionId is null && dto.AssessmentId is null)
-        throw new ArgumentException("Evidence must reference either an Action or an Assessment");
+    if (dto.ActionId.HasValue == dto.AssessmentId.HasValue)
+        throw new ArgumentException("Evidence must reference exactly one Action or Assessment");
     var roles = currentUser.Roles.ToArray();
     var gra = HasRole(roles, "GRA");
     if (dto.AssessmentId.HasValue && !gra)
@@ -188,7 +188,7 @@ public async Task<EvidenceDto> CreateAsync(CreateEvidenceDto dto, CancellationTo
 }
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
-        var userId = await ResolveUserIdAsync(ct);
+        await ResolveUserIdAsync(ct);
         var item = await db.Evidence.SingleOrDefaultAsync(evidence => evidence.Id == id && !evidence.IsDeleted, ct)
             ?? throw new ForbiddenException("Evidence not found or not visible to the current user.");
         if (!HasRole(currentUser.Roles, "GRA"))
