@@ -18,6 +18,7 @@ public class ActionService(
     RaamsDbContext db,
     IRecordSecurityService recordSecurity,
     IWorkflowAuthorizationService workflowAuth,
+    IFieldPermissionService fieldPermissions,
     ICurrentUserService currentUser,
     IAuditContext auditContext,
     ILogger<ActionService> logger) : IActionService
@@ -46,6 +47,14 @@ public class ActionService(
 
     private static bool HasRole(IEnumerable<string> roles, string role) =>
         roles.Any(value => string.Equals(value, role, StringComparison.OrdinalIgnoreCase));
+
+    private async Task RequireFieldEditAsync(string entityType, string fieldName,
+        string[] roles, CancellationToken ct)
+    {
+        var permission = await fieldPermissions.GetAsync(entityType, fieldName, roles, ct);
+        if (!permission.CanEdit)
+            throw new ForbiddenException($"You do not have permission to edit {entityType}.{fieldName}.");
+    }
 
     private async Task<Guid> ResolveUserIdAsync(CancellationToken ct)
     {
@@ -161,14 +170,19 @@ public class ActionService(
         var action = await GetWritableAsync(id, roles, userId, ct);
         if (action.Status != ActionStatus.Open)
             throw new WorkflowViolationException("Cannot edit action unless status is Open");
-        var gra = HasRole(roles, "GRA");
-        if (gra && (!dto.TargetDate.HasValue || !dto.ActionPartyId.HasValue || !dto.AuditeeId.HasValue))
-            throw new ValidationException("GRA updates must include TargetDate, ActionPartyId and AuditeeId.");
-        if (!gra &&
-            ((dto.TargetDate.HasValue && action.TargetDate != dto.TargetDate.Value) ||
-             (dto.ActionPartyId.HasValue && action.ActionPartyId != dto.ActionPartyId.Value) ||
-             (dto.AuditeeId.HasValue && action.AuditeeId != dto.AuditeeId.Value)))
-            throw new ForbiddenException("Only GRA can change the target date, action party or auditee.");
+        if (dto.ActionDescription != action.ActionDescription)
+            await RequireFieldEditAsync("Action", "ActionDescription", roles, ct);
+        if (dto.ActionRequired != action.ActionRequired)
+            await RequireFieldEditAsync("Action", "ActionRequired", roles, ct);
+        if (dto.Reportable is not null && Enum.Parse<Reportable>(dto.Reportable) != action.Reportable)
+            await RequireFieldEditAsync("Action", "Reportable", roles, ct);
+        if (dto.TargetDate.HasValue && action.TargetDate != dto.TargetDate.Value)
+            await RequireFieldEditAsync("Action", "TargetDate", roles, ct);
+        if (dto.ActionPartyId.HasValue && action.ActionPartyId != dto.ActionPartyId.Value)
+            await RequireFieldEditAsync("Action", "ActionPartyId", roles, ct);
+        if (dto.AuditeeId.HasValue && action.AuditeeId != dto.AuditeeId.Value)
+            await RequireFieldEditAsync("Action", "AuditeeId", roles, ct);
+
         var actionPartyId = dto.ActionPartyId ?? action.ActionPartyId;
         var auditeeId = dto.AuditeeId ?? action.AuditeeId;
         if (actionPartyId == auditeeId)
@@ -264,6 +278,8 @@ public class ActionService(
         var now = DateTime.UtcNow;
         if (target == ActionStatus.Submitted)
         {
+            if (actionTaken is not null && action.ActionTaken != actionTaken)
+                await RequireFieldEditAsync("Action", "ActionTaken", roles, ct);
             action.ActionTaken = actionTaken;
             action.SubmittedDate = now;
         }
